@@ -32,3 +32,16 @@
 - [ ] Daily accrual scheduler/cron must be deployed and verified before daily income is considered current.
 - [ ] Bank payout provider integration still requires approved provider details and deployment.
 - [ ] Full production build/test must pass after dependencies are installed.
+
+## Frontend repair pass — 28 November 2026
+
+- [x] Investor withdrawal success copy updated; reservation-aware v2 RPC capability gate added.
+- [x] Deposit UI accepts two-decimal amounts; fractional M-Pesa STK prompt requests are explained and never rounded.
+- [x] Junior Admin permission matrix collapsed by default and after successful save.
+- [x] Distribution screen distinguishes a missing RPC from a genuinely empty distribution list.
+- [x] Investor/admin two-way support-chat UI added against documented future database RPCs; admin message edit and soft-delete controls included.
+- [x] Investor device-notification settings, admin announcement composer and service-worker push handlers added; delivery remains gated on VAPID/server/database setup.
+- [x] Analytics dashboard and Supa Admin overview request secure traffic, auth, transaction and platform-balance aggregates from documented database RPCs.
+- [x] Admin overview refreshes on database change events where enabled, with a 30-second fallback.
+- [ ] Support-chat tables/RPCs, push subscription storage/delivery, traffic tracking and consolidated platform analytics RPCs are not yet installed in the live database.
+- [ ] No live SQL migration or deployment was performed during this frontend repair pass.
