@@ -24,7 +24,6 @@ export default function SiteTrafficTracker() {
     if (!db) return;
     const { data: { subscription } } = db.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN") void db.rpc("track_authenticated_sign_in");
-      if (event === "SIGNED_UP") void db.rpc("track_authenticated_signup");
     });
     return () => subscription.unsubscribe();
   }, []);
