@@ -18,7 +18,7 @@ export default function InvestorLiveOverview() {
     let live = true;
     const db = getSupabaseBrowserClient();
     if (!db) { setFailed(true); setDailyFailed(true); setLoaded(true); return; }
-    void Promise.all([db.rpc("investor_get_account_balances"), db.rpc("investor_get_daily_income_summary")]).then(([balances, income]) => {
+    void Promise.all([db.rpc("investor_get_account_balances_v2"), db.rpc("investor_get_daily_income_summary")]).then(([balances, income]) => {
       if (!live) return;
       if (balances.error) setFailed(true); else setRows(Array.isArray(balances.data) ? balances.data as Balance[] : []);
       if (income.error) setDailyFailed(true); else setDailyRows(Array.isArray(income.data) ? income.data as DailyIncome[] : []);

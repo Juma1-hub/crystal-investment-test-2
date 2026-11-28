@@ -8,12 +8,18 @@ export default function AdminDistributionsManager() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState("");
   const load = useCallback(async () => {
     const db = getSupabaseBrowserClient();
     if (!db) { setMessage("Distribution records are temporarily unavailable."); setLoading(false); return; }
+    setLoading(true);
     const { data, error } = await db.rpc("admin_list_investment_distributions");
-    if (error) setMessage(`Unable to load distribution records: ${error.message}`);
-    else { setRows((data || []) as Distribution[]); setMessage(""); }
+    if (error) {
+      setRows([]);
+      setLoadError(error.code === "PGRST202" || error.code === "42883" || /admin_list_investment_distributions|schema cache/i.test(error.message)
+        ? "The distribution database service has not been installed in this environment yet. The screen is ready, but records and actions will appear after the required database functions are added."
+        : `Unable to load distribution records: ${error.message}`);
+    } else { setRows((data || []) as Distribution[]); setMessage(""); setLoadError(""); }
     setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -49,7 +55,7 @@ export default function AdminDistributionsManager() {
   return <section className="admin-panel">
     <div className="admin-panel-head"><div><h3>Investment distributions</h3><p>Approve distributions here. A distribution is not marked Paid until provider confirmation or an independently verified manual confirmation is recorded.</p></div><button className="admin-secondary" type="button" onClick={() => void load()} disabled={loading || !!busyId}>Refresh</button></div>
     {message && <p className="admin-help" role="status">{message}</p>}
-    {loading ? <div className="admin-empty">Loading distribution records…</div> : rows.length === 0 ? <div className="admin-empty">No distribution records are available.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Investor</th><th>Investment</th><th>Amount</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td><b>{row.investor_name}</b><small>{row.investor_email}</small></td><td>{row.project_name}</td><td>{row.currency} {Number(row.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>{new Date(row.distribution_date).toLocaleDateString()}</td><td>{row.status}</td><td className="admin-row-actions">{row.status === "Draft" && <button type="button" disabled={!!busyId} onClick={() => void changeStatus(row, "Approved")}>Approve</button>}{row.status === "Approved" && <><button type="button" disabled={!!busyId} onClick={() => void confirmManualPayment(row)}>Confirm verified payout</button><button type="button" disabled={!!busyId} onClick={() => void changeStatus(row, "Cancelled")}>Cancel</button></>}</td></tr>)}</tbody></table></div>}
+    {loadError ? <div className="admin-empty" role="status">{loadError}</div> : loading ? <div className="admin-empty">Loading distribution records…</div> : rows.length === 0 ? <div className="admin-empty">No distribution records are available.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Investor</th><th>Investment</th><th>Amount</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td><b>{row.investor_name}</b><small>{row.investor_email}</small></td><td>{row.project_name}</td><td>{row.currency} {Number(row.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>{new Date(row.distribution_date).toLocaleDateString()}</td><td>{row.status}</td><td className="admin-row-actions">{row.status === "Draft" && <button type="button" disabled={!!busyId} onClick={() => void changeStatus(row, "Approved")}>Approve</button>}{row.status === "Approved" && <><button type="button" disabled={!!busyId} onClick={() => void confirmManualPayment(row)}>Confirm verified payout</button><button type="button" disabled={!!busyId} onClick={() => void changeStatus(row, "Cancelled")}>Cancel</button></>}</td></tr>)}</tbody></table></div>}
     <p className="admin-help">Automatic payout confirmation is reserved for a deployed, verified provider callback. Manual confirmation requires an independently checked provider record; uploaded screenshots alone do not establish payment.</p>
   </section>;
 }

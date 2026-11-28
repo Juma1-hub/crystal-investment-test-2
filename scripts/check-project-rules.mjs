@@ -60,7 +60,8 @@ const checks = [
   ['Withdrawal approval reserves balance before payout', workflowMigration.includes("set status='approved',reviewed_by=v_actor") && workflowMigration.includes('admin_confirm_withdrawal_payout_manual')],
   ['Withdrawal payout confirmation requires evidence and posts the ledger debit', workflowMigration.includes('p_provider_reference') && workflowMigration.includes('p_confirmation_note') && workflowMigration.includes("'Withdrawal',p_withdrawal_id,'Debit'")],
   ['Approved unpaid withdrawals can be cancelled without ledger mutation', workflowMigration.includes('admin_cancel_approved_withdrawal') && workflowMigration.includes('cancellation_reason')],
-  ['Withdrawal balance includes ledger cash and unredeemed interest', workflowMigration.includes('v_available:=v_ledger_cash+v_earnings-v_reserved')],
+  ['Withdrawal balance includes ledger cash and unredeemed interest', workflowMigration.includes('v_available:=v_ledger_cash-v_allocated+v_earnings-v_reserved') && workflowMigration.includes('reserved_allocations')],
+  ['Withdrawal approval rechecks unallocated cash and other reservations', workflowMigration.includes('v_available:=v_ledger_cash-v_principal+v_earnings-v_reserved') && workflowMigration.includes("lower(a.status) in ('pending','approved','active')")],
   ['Daily accrual worker uses the current allocation record', !workflowMigration.includes('v_allocation.') && !migration.includes('v_allocation.')],
   ['Internal eight-division allocation remains automatically enabled', workflowMigration.includes("values('allocations',true,true,now())") && workflowMigration.includes('Automatic equal allocation across the eight divisions is a required processing rule')],
   ['Financial action buttons are connected to the review and payout RPCs', financialUi.includes('admin_review_financial_request_v2') && financialUi.includes('admin_confirm_withdrawal_payout_manual') && !financialUi.includes('disabled={true}')],
@@ -77,6 +78,14 @@ const checks = [
   ['Approved-deposit reconciliation requires Supa Admin MFA', reconciliationMigration.includes('crystal_is_supa_admin()') && reconciliationMigration.includes('crystal_require_admin_mfa()')],
   ['Admin can reconcile previously approved deposits from the financial queue', financialUi.includes('admin_reconcile_approved_deposit_v2') && financialUi.includes('Verify / complete posting')],
   ['Automatic processing can be enabled only after recent provider verification', reconciliationMigration.includes("p.verified_at>now()-interval '24 hours'") && reconciliationMigration.includes('Manual verification must remain enabled')],
+  ['Withdrawal UI uses the reservation-ready RPC and requested confirmation text', fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('investor_submit_withdrawal_v2') && fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('Your withdrawal request is being processed.')],
+  ['M-Pesa prompt never rounds fractional KES amounts', fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('Number.isSafeInteger(numericAmount)') && fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('step="0.01"')],
+  ['Junior Admin permission editor is closed until selected', fs.readFileSync(path.join(root, 'components/AdminRolesManager.tsx'), 'utf8').includes('const junior = keepSelection ?') && fs.readFileSync(path.join(root, 'components/AdminRolesManager.tsx'), 'utf8').includes('aria-expanded={row.user_id === selectedId}')],
+  ['Distribution UI reports missing database service instead of implying empty data', fs.readFileSync(path.join(root, 'components/AdminDistributionsManager.tsx'), 'utf8').includes('distribution database service has not been installed')],
+  ['Investor and admin support chat use database RPCs and soft deletion', fs.existsSync(path.join(root, 'components/InvestorSupportInbox.tsx')) && fs.readFileSync(path.join(root, 'components/AdminSupportChat.tsx'), 'utf8').includes('admin_soft_delete_support_thread_message')],
+  ['Push notification service worker handles push and click events', fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8').includes('addEventListener("push"') && fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8').includes('addEventListener("notificationclick"')],
+  ['Admin notification composer uses a server-side database RPC', fs.readFileSync(path.join(root, 'components/AdminNotificationsManager.tsx'), 'utf8').includes('admin_send_general_notification')],
+  ['Analytics dashboard requests traffic, sign-in, sign-up and platform-balance metrics from a secure RPC', fs.readFileSync(path.join(root, 'components/AdminAnalyticsDashboard.tsx'), 'utf8').includes('admin_get_platform_analytics') && fs.readFileSync(path.join(root, 'components/AdminPlatformSnapshot.tsx'), 'utf8').includes('total_platform_balance_kes')],
 ];
 let failed = 0;
 for (const [label, ok] of checks) {

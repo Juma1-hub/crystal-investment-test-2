@@ -20,7 +20,7 @@ export default function InvestorStatement() {
       if (!db) { if (live) { setMessage("Statement service is unavailable."); setLoading(false); } return; }
       const [ledgerResult, balanceResult, incomeResult] = await Promise.all([
         db.from("investor_ledger_entries").select("id,effective_at,entry_type,source_type,amount,currency,description").order("effective_at", { ascending: false }).limit(5000),
-        db.rpc("investor_get_account_balances"),
+        db.rpc("investor_get_account_balances_v2"),
         db.rpc("investor_get_daily_income_history"),
       ]);
       if (!live) return;

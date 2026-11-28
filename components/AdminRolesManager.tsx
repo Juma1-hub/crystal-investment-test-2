@@ -24,8 +24,6 @@ const permissions: Permission[] = [
   { key: "support", label: "Support inbox", description: "Respond to and manage investor support enquiries.", group: "Company operations" },
   { key: "admin_conversations", label: "Admin conversations", description: "Read and send private administrator messages.", group: "Company operations" },
   { key: "reports", label: "Reports & audit", description: "View permitted reports and audit records.", group: "Governance" },
-  { key: "admin_conversations", label: "Admin conversations", description: "Access private administrator conversations.", group: "Governance" },
-  { key: "system_health", label: "Platform health", description: "View system diagnostics and operational health.", group: "Governance" },
 ];
 const groups = [...new Set(permissions.map(p => p.group))];
 export default function AdminRolesManager() {
@@ -44,8 +42,7 @@ export default function AdminRolesManager() {
     if (error) { setMessage(`Could not load administrator memberships: ${error.message}`); return; }
     const next = (data || []) as AdminRow[];
     setRows(next);
-    const current = keepSelection ? next.find(r => r.user_id === selectedId && r.role === "Junior Admin") : undefined;
-    const junior = current || next.find(r => r.role === "Junior Admin" && r.is_active);
+    const junior = keepSelection ? next.find(r => r.user_id === selectedId && r.role === "Junior Admin" && r.is_active) : undefined;
     setSelectedId(junior?.user_id || "");
     setDraft(junior ? { ...(junior.permissions || {}) } : {});
     setMessage("");
@@ -109,12 +106,12 @@ export default function AdminRolesManager() {
   }
   const activeAdmins = rows.filter(r => r.is_active);
   return <section className="admin-panel admin-permissions-manager">
-    <div className="admin-panel-head"><div><h3>Administrator access & permissions</h3><p>Choose a Junior Admin, then tick only the modules and actions they need. Changes are securely saved and enforced by administrator permissions.</p></div><div className="admin-permission-toolbar"><button className="admin-secondary" type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button><button className="admin-primary" type="button" onClick={appoint} disabled={busy}><UserPlus size={15}/> Appoint Junior Admin</button></div></div>
+    <div className="admin-panel-head"><div><h3>Administrator access & permissions</h3><p>Choose a Junior Admin to expand their permissions table, then tick only the modules and actions they need. The editor closes after saving. Changes are securely saved and enforced by administrator permissions.</p></div><div className="admin-permission-toolbar"><button className="admin-secondary" type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button><button className="admin-primary" type="button" onClick={appoint} disabled={busy}><UserPlus size={15}/> Appoint Junior Admin</button></div></div>
     {message && <p className="admin-help" role="status">{message}</p>}
-    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Administrator account</th><th>Role</th><th>Status</th><th>Permissions</th><th>Role actions</th></tr></thead><tbody>{activeAdmins.map(row => <tr key={row.user_id} className={row.user_id === selectedId ? "permission-selected-row" : ""}><td><b>{row.email}</b></td><td>{row.role}</td><td>{row.is_active ? "Active" : "Inactive"}</td><td>{row.role === "Supa Admin" ? <span className="admin-pill">Full control</span> : <button type="button" className="admin-secondary" onClick={() => { setSelectedId(row.user_id); setDraft({ ...(row.permissions || {}) }); }}>Manage permissions</button>}</td><td className="admin-row-actions"><button type="button" className="admin-secondary" disabled={busy} onClick={() => void changeRole(row)}>{row.role === "Supa Admin" ? "Demote" : "Promote"}</button><button type="button" className="admin-secondary" disabled={busy} onClick={() => void removeAccess(row)}>Remove access</button></td></tr>)}</tbody></table></div>
+    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Administrator account</th><th>Role</th><th>Status</th><th>Permissions</th><th>Role actions</th></tr></thead><tbody>{activeAdmins.map(row => <tr key={row.user_id} className={row.user_id === selectedId ? "permission-selected-row" : ""}><td><b>{row.email}</b></td><td>{row.role}</td><td>{row.is_active ? "Active" : "Inactive"}</td><td>{row.role === "Supa Admin" ? <span className="admin-pill">Full control</span> : <button type="button" className="admin-secondary" aria-expanded={row.user_id === selectedId} onClick={() => { if (row.user_id === selectedId) { setSelectedId(""); setDraft({}); } else { setSelectedId(row.user_id); setDraft({ ...(row.permissions || {}) }); } }}>Manage permissions</button>}</td><td className="admin-row-actions"><button type="button" className="admin-secondary" disabled={busy} onClick={() => void changeRole(row)}>{row.role === "Supa Admin" ? "Demote" : "Promote"}</button><button type="button" className="admin-secondary" disabled={busy} onClick={() => void removeAccess(row)}>Remove access</button></td></tr>)}</tbody></table></div>
     {selected ? <div className="permission-editor"><div className="permission-editor-heading"><div><span className="eyebrow">JUNIOR ADMIN PERMISSIONS</span><h4>{selected.email}</h4><p>Untick any permission to revoke it. Supa Admin-only controls, including role management and global interest-rate changes, cannot be delegated here.</p></div><button type="button" className="admin-primary" onClick={save} disabled={busy}><Save size={16}/>{busy ? "Saving…" : "Save permissions"}</button></div>
       <div className="admin-table-wrap permission-matrix-wrap"><table className="admin-table permission-matrix"><thead><tr><th>Category</th><th>Permission</th><th>Description</th><th>Granted</th></tr></thead><tbody>{permissions.map(permission=><tr key={permission.key}><td>{permission.group}</td><td><b>{permission.label}</b></td><td>{permission.description}</td><td><label className="permission-table-toggle"><input aria-label={`Grant ${permission.label}`} type="checkbox" checked={draft[permission.key]===true} onChange={e=>toggle(permission.key,e.target.checked)}/><span>{draft[permission.key]===true?"Allowed":"Not allowed"}</span></label></td></tr>)}</tbody></table></div>
       <div className="permission-footer"><ShieldCheck size={16}/><span>Permission changes require Supa Admin MFA (AAL2), are recorded in the administrator audit log, and are rechecked by protected database functions.</span></div>
-    </div> : <div className="admin-empty">No active Junior Admin selected. Appoint a Junior Admin or select an existing one to configure permissions.</div>}
+    </div> : <div className="admin-empty">Select “Manage permissions” beside a Junior Admin to open their permissions table. It closes automatically after a successful save.</div>}
   </section>;
 }
