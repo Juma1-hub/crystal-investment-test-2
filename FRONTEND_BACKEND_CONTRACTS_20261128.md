@@ -28,7 +28,7 @@ Frontend RPC contracts:
 
 - `track_public_site_visit(p_path text, p_session_id text)` — records public page visits only; must validate/normalise paths and avoid collecting personal or financial data.
 - `track_authenticated_sign_in()` — records an authenticated sign-in event for `auth.uid()`.
-- `track_authenticated_signup()` — optional client signal; authoritative signup counts should come from a database-side `auth.users` trigger to avoid client-forged counts.
+- Signup analytics must be recorded by a database-side `auth.users` trigger. Supabase `onAuthStateChange` does not emit a `SIGNED_UP` event, so the frontend does not attempt to infer registrations from auth-state events or submit client-forged signup counts.
 - `admin_get_platform_analytics()` — Supa Admin / analytics-permission guarded aggregate returning: `site_traffic_today`, `unique_visitors_today`, `signups_today`, `signins_today`, `transactions_today`, `total_platform_balance_kes`, and optional `total_investor_account_value_kes`, `net_ledger_cash_kes`, `generated_at`.
 
 The platform-balance definition must be agreed and audited in SQL. It must not be computed by downloading investor-level ledger rows into the browser. Do not label provider-held funds as reconciled cash unless provider statements have been reconciled.

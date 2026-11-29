@@ -38,3 +38,9 @@ The audit-log investigation found that the live `admin_clear_activity_feed()` fu
 ## Release status
 
 **Not deployment-ready.** Use only a separate testing branch and protected Vercel Preview after a local dependency installation and successful production build. Do not deploy to Production. Do not apply database migrations from this package to the live project without the required review, staging, backup and explicit approval.
+
+## Follow-up Vercel build-log correction — 29 November 2026
+
+The user's Vercel log for commit `53a1032` reported a TypeScript error in `components/SiteTrafficTracker.tsx`: `AuthChangeEvent` has no `SIGNED_UP` member. Supabase Auth state-change events do not include `SIGNED_UP`. Removed the invalid comparison. Authenticated sign-in tracking remains on `SIGNED_IN`; authoritative registration counts must be captured by the database-side `auth.users` trigger described in `FRONTEND_BACKEND_CONTRACTS_20261128.md`, not inferred from a browser auth-state event.
+
+Validation after this correction: project-rule checks **60/60 passed**; Cloudflare tests **5/5 passed**. A dependency-backed Next.js build could not be rerun because dependency installation timed out in this environment. Do not treat this follow-up ZIP as a verified production build until Vercel Preview completes successfully.
