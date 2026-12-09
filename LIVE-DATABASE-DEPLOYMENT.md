@@ -14,7 +14,7 @@ Use this repository based on `crysatlinvestments-test-version--main.zip`, upload
 - The eight investment divisions receive equal 12.5% allocations after all required controls and opportunities are active.
 - Shared-project economic returns/losses are proportional to actual contribution.
 - Withdrawals must not exceed the investor's available unreserved balance.
-- Super Admin controls the annual rate. Daily accrual uses the selected 360/365 basis. A saved rate takes effect immediately at its effective timestamp; historical accruals are not rewritten.
+- Super Admin controls the annual rate. Daily accrual uses the selected 360/365 basis. A saved rate takes effect at 12:00 a.m. Kenya time on the following day; historical accruals are not rewritten.
 - Referral commission is 20% of verified interest earnings only, not deposits, principal, realised profit or unrelated distribution categories.
 - Every transaction category must retain manual verification alongside automatic processing. Automatic mode must remain disabled until a real provider adapter, callback verification and idempotent ledger posting are deployed and verified.
 - Junior Admin permissions must be checked in trusted database functions/RLS, not merely hidden in the UI. Supa Admin-only role/rate/security actions require AAL2.
@@ -38,7 +38,7 @@ Use this repository based on `crysatlinvestments-test-version--main.zip`, upload
 - Team and branch records are read through permission-specific RLS and written through AAL2 RPCs; deactivation is soft, not a hard delete. The admin opportunity screen uses an audited status RPC.
 - Supa Admin-only Clear view actions for recent activity, audit view, support inbox and admin conversations clear only the current frontend view; they do not delete or archive database records. Support-record Archive is a separate audited action that retains the original row.
 - Super Admin processing controls expose automatic/manual settings by category. Manual verification is enforced as always-on in the database; automatic remains off unless a trusted provider capability has been registered by a secured backend deployment.
-- The annual-rate save RPC records the exact server save timestamp. A service-role-only accrual function calculates completed Kenya-local days and splits each day across rate changes using time-weighted segments. The investor view reads the latest recorded daily accrual and cumulative recorded accruals.
+- The annual-rate save RPC records the following Kenya-local day at 12:00 a.m. as the effective timestamp, regardless of the client clock. A service-role-only accrual function calculates completed Kenya-local days and splits each day across rate changes using time-weighted segments. The investor view reads the latest recorded daily accrual and cumulative recorded accruals.
 
 ### Backend migration
 

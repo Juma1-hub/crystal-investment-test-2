@@ -18,7 +18,7 @@ The baseline came from the 23 November 2026 archive `crysatlinvestments-test-ver
 - Registration defaults country to Kenya and validates Kenyan phone formats beginning `+254`, `07` or `01`.
 - Investor overview displays a KES zero balance when no KES balance row exists; it does not display a fabricated zero when the balance RPC fails.
 - Daily income is read from recorded daily accrual rows. The new accrual RPC calculates completed Kenya-local days and splits days at exact interest-rate effective timestamps using the selected 360/365 basis.
-- Interest rate changes take effect at the exact server save timestamp. The RPC ignores client-supplied backdated/future timestamps. Previously recorded accruals are not rewritten.
+- New interest rate changes take effect at 00:00 Africa/Nairobi on the following calendar day. The database ignores client-supplied timestamps. Previously recorded accruals are not rewritten.
 - The 25 November completion migration activates all eight agreed divisions for the unpublished test site; the final project-specific disclosures must be approved before public launch. The public division list is read through a Supabase RPC and does not expose draft investment status.
 - Investor KYC upload and reviewer workflows use a private storage bucket, authenticated owner policies, signed URLs for reviewers and audited AAL2 review actions.
 - Branch records are managed through permission-checked RPCs; deactivation is soft and retains the row.

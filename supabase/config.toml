@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.crystal-daily-accrual]
 verify_jwt = false
+
+[functions.crystal-send-push]
+verify_jwt = true

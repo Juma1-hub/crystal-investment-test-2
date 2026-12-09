@@ -10,7 +10,7 @@
 - Supabase remains the sole authoritative application backend. No browser-local storage is used for investor accounts or financial records.
 - KES is the only currency for new transactions. Historical USD/GBP records are preserved and not rewritten.
 - The agreed eight investment divisions remain the only divisions; the migration seeds missing divisions as Draft and does not activate them automatically.
-- The Super Admin's annual interest rate remains the source for daily accruals. Rate changes are time-effective immediately and daily accrual calculations split the day at rate-change timestamps using the configured 360/365 basis.
+- The Super Admin's annual interest rate remains the source for daily accruals. New annual-rate changes take effect at 12:00 a.m. Kenya time on the following day. Daily accrual uses the configured 360/365 basis; historical earnings are never rewritten.
 - Referral commissions are 20% of verified KES interest earnings only; they are not generated from realised profit or distribution earnings.
 - Withdrawal requests are checked against unallocated KES ledger cash and unredeemed recorded interest, less pending allocations and existing withdrawal reservations. Submission does not debit or pay funds.
 - Existing financial rows are not deleted, reset, credited, debited or silently corrected by this package.
