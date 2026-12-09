@@ -35,7 +35,7 @@ export default function Register(){
       }
     });
     setBusy(false);
-    if(error){setError(error.message.includes("already registered")?"An account with this email address already exists. Please sign in.":error.message);return;}
+    if(error){setError(error.message.includes("already registered")?"An account with this email address already exists. Please sign in.":"Your account could not be created. Please check your details and try again.");return;}
     if(data.session){window.dispatchEvent(new Event("crystal-session-change"));router.replace("/investor");router.refresh();return;}
     setMessage("Your registration has been received. Please check your email and confirm your address before signing in.");
     formElement.reset();

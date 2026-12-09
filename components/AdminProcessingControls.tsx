@@ -22,11 +22,20 @@ export default function AdminProcessingControls({ isSupaAdmin }: { isSupaAdmin: 
     const db = getSupabaseBrowserClient();
     if (!db) { setNotice("Processing controls are temporarily unavailable."); setLoading(false); return; }
     const { data, error } = await db.rpc("admin_get_transaction_processing_settings");
-    if (error) setNotice(error.message);
+    if (error) setNotice("Processing settings are temporarily unavailable. Please refresh and try again.");
     else { setRows((data || []) as Setting[]); setNotice(""); }
     setLoading(false);
   }, []);
-  useEffect(() => { if (isSupaAdmin) void load(); else setLoading(false); }, [isSupaAdmin, load]);
+  useEffect(() => {
+    if (!isSupaAdmin) { setLoading(false); return; }
+    const db = getSupabaseBrowserClient();
+    void load();
+    const timer = window.setInterval(() => void load(), 30000);
+    const channel = db?.channel("admin-processing-controls-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "crystal_transaction_processing_settings" }, () => void load())
+      .subscribe();
+    return () => { window.clearInterval(timer); if (db && channel) void db.removeChannel(channel); };
+  }, [isSupaAdmin, load]);
 
   async function save(row: Setting, field: "automatic_enabled" | "manual_enabled", checked: boolean) {
     const next = { ...row, [field]: checked };
@@ -41,7 +50,7 @@ export default function AdminProcessingControls({ isSupaAdmin }: { isSupaAdmin: 
       p_manual_enabled: next.manual_enabled,
     });
     setBusy(null);
-    if (error) setNotice(error.message);
+    if (error) setNotice("Processing settings are temporarily unavailable. Please refresh and try again.");
     else { setNotice(`${labels[row.category] || row.category} settings saved.`); await load(); }
   }
 

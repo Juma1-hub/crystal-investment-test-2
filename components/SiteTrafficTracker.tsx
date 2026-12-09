@@ -15,7 +15,7 @@ export default function SiteTrafficTracker() {
     if (!pathname || pathname.startsWith("/admin") || pathname.startsWith("/investor") || pathname.startsWith("/login") || pathname.startsWith("/register")) return;
     const db = getSupabaseBrowserClient();
     if (!db || !sessionId.current) return;
-    // The tracking RPC is intentionally database-backed; absent RPCs are ignored until the analytics migration is installed.
+    // Public visits are recorded through a privacy-minimised server-side RPC.
     void db.rpc("track_public_site_visit", { p_path: pathname, p_session_id: sessionId.current });
   }, [pathname]);
 
