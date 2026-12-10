@@ -1009,16 +1009,15 @@ begin
   end if;
 end $$;
 
--- 6. New interest rates take effect at 00:00 Africa/Nairobi on the following calendar day.
--- The supplied timestamp is ignored so clients cannot backdate or accelerate a rate change.
+-- 6. Interest rates take effect at the exact save timestamp. The supplied timestamp is
+-- intentionally ignored so clients cannot backdate or defer a rate change.
 create or replace function public.admin_set_global_interest_rate(
   p_annual_rate numeric,p_day_count_basis integer,p_effective_at timestamptz
 ) returns uuid language plpgsql security definer set search_path=''
 as $$
-declare v_id uuid; v_effective_at timestamptz;
+declare v_id uuid; v_effective_at timestamptz:=clock_timestamp();
 begin
   if not public.crystal_is_supa_admin() then raise exception 'Only Supa Admin may change the global interest rate'; end if;
-  v_effective_at := (date_trunc('day', timezone('Africa/Nairobi', clock_timestamp())) + interval '1 day') at time zone 'Africa/Nairobi';
   perform public.crystal_require_admin_mfa();
   if p_annual_rate is null or p_annual_rate<0 or p_annual_rate>100 or p_day_count_basis is null or p_day_count_basis not in (360,365) then
     raise exception 'Invalid annual rate or day-count basis';
@@ -1027,7 +1026,7 @@ begin
   values(p_annual_rate,p_day_count_basis,v_effective_at,(select auth.uid())) returning id into v_id;
   insert into public.crystal_admin_audit_log(actor_id,action,target_type,target_id,details)
   values((select auth.uid()),'global_interest_rate_changed','interest_rate',v_id::text,
-    jsonb_build_object('annual_rate',p_annual_rate,'day_count_basis',p_day_count_basis,'effective_at',v_effective_at,'timing','following_kenya_calendar_day'));
+    jsonb_build_object('annual_rate',p_annual_rate,'day_count_basis',p_day_count_basis,'effective_at',v_effective_at,'timing','immediate_at_save'));
   return v_id;
 end;
 $$;
