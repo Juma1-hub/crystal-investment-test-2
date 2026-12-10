@@ -9,7 +9,7 @@
 - [x] Zero-balance investor overview displays KES 0.00 values.
 - [x] Existing historical USD/GBP financial records are preserved and displayed in their original currency where available.
 - [x] Referral calculation restricted to verified interest earnings only.
-- [x] Annual rate save is effective at 00:00 Kenya time on the following calendar day; the database calculates the timestamp and preserves historical accruals.
+- [x] Annual rate save is effective at the exact server save timestamp; daily accrual function supports intraday rate splits and Kenya-local completed days.
 - [x] Investor dashboard displays latest recorded daily income and cumulative recorded daily income.
 - [x] Eight agreed investment divisions are activated for the unpublished test site, KES-only; final project-specific disclosures are required before public launch.
 - [x] Admin opportunity status changes use a permission-checked, MFA-protected, audited RPC.
