@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type Health = { database_time?: string; last_kes_accrual_date?: string | null; pending_deposit_requests?: number; pending_withdrawal_requests?: number; approved_unposted_deposit_count?: number; approved_unposted_withdrawal_count?: number; active_divisions?: number; active_admin_count?: number; legacy_admin_membership_count?: number; kyc_bucket_private?: boolean; deposit_approval_paused?: boolean; withdrawal_payout_paused?: boolean; allocation_mutations_paused?: boolean; mpesa_provider_ready?: boolean; distribution_provider_ready?: boolean; automatic_categories_enabled?: string[] };
@@ -7,25 +7,14 @@ export default function AdminSystemHealth() {
   const [health, setHealth] = useState<Health | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
-  const load = useCallback(async () => {
+  async function load() {
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("System health information is temporarily unavailable. Please refresh and try again."); setLoading(false); return; }
+    if (!db) { setMessage("System health service is unavailable."); setLoading(false); return; }
     const { data, error } = await db.rpc("admin_get_system_health");
-    if (error) setMessage("System health information is temporarily unavailable. Please refresh and try again."); else { setHealth(data as Health); setMessage(""); }
+    if (error) setMessage(error.message); else setHealth(data as Health);
     setLoading(false);
-  }, []);
-  useEffect(() => {
-    const db = getSupabaseBrowserClient();
-    void load();
-    const timer = window.setInterval(() => void load(), 30000);
-    const channel = db?.channel("admin-system-health-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "deposit_requests" }, () => void load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "withdrawal_requests" }, () => void load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "investment_opportunities" }, () => void load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "crystal_admin_memberships" }, () => void load())
-      .subscribe();
-    return () => { window.clearInterval(timer); if (db && channel) void db.removeChannel(channel); };
-  }, [load]);
+  }
+  useEffect(() => { void load(); }, []);
   if (loading) return <section className="admin-panel"><p>Checking system health…</p></section>;
   if (!health) return <section className="admin-panel"><p className="admin-help">{message || "System health information is unavailable."}</p><button className="admin-secondary" onClick={() => { setLoading(true); void load(); }}>Retry</button></section>;
   const checks = [

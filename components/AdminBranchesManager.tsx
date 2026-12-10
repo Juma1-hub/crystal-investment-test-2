@@ -25,20 +25,20 @@ export default function AdminBranchesManager() {
   async function saveBranch(e: React.FormEvent) {
     e.preventDefault(); if (!db) return; setBusy(true);
     const { error } = await db.rpc("admin_save_branch", { p_id: branchForm.id || null, p_name: branchForm.name, p_location: branchForm.location, p_country: branchForm.country, p_email: branchForm.contact_email, p_phone: branchForm.contact_phone, p_status: branchForm.status });
-    setBusy(false); if (error) { setMessage("This team or branch change could not be saved. Please try again."); return; }
+    setBusy(false); if (error) { setMessage(error.message); return; }
     setMessage("Branch record saved."); setBranchForm(blankBranch); await load();
   }
   async function saveMember(e: React.FormEvent) {
     e.preventDefault(); if (!db) return; setBusy(true);
     const { error } = await db.rpc("admin_save_team_member", { p_id: memberForm.id || null, p_full_name: memberForm.full_name, p_role_title: memberForm.role_title, p_email: memberForm.email, p_phone: memberForm.phone, p_branch_id: memberForm.branch_id || null, p_status: memberForm.status });
-    setBusy(false); if (error) { setMessage("This team or branch change could not be saved. Please try again."); return; }
+    setBusy(false); if (error) { setMessage(error.message); return; }
     setMessage("Team member record saved."); setMemberForm(blankMember); await load();
   }
   async function deactivate(kind: "branch" | "member", id: string) {
     if (!window.confirm(`Mark this ${kind} inactive? Its record will be retained.`)) return;
     if (!db) return;
     const { error } = await db.rpc(kind === "branch" ? "admin_deactivate_branch" : "admin_deactivate_team_member", { p_id: id });
-    if (error) { setMessage("This team or branch change could not be saved. Please try again."); return; }
+    if (error) { setMessage(error.message); return; }
     setMessage(`${kind === "branch" ? "Branch" : "Team member"} marked inactive. The record was retained.`); await load();
   }
   return <div className="admin-panels">

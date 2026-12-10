@@ -22,7 +22,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     setLoading(true);
     const table = kind === "deposit" ? "deposit_requests" : "withdrawal_requests";
     const { data, error } = await db.from(table).select("*").order("created_at", { ascending: false }).limit(1000);
-    if (error) setMessage("Financial requests could not be loaded. Please refresh and try again.");
+    if (error) setMessage(error.message);
     else { setRows((data || []) as RequestRow[]); setMessage(""); }
     setLoading(false);
   }, [kind]);
@@ -46,7 +46,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     const { error } = await db.rpc("admin_review_financial_request_v2", {
       p_request_type: kind, p_request_id: row.id, p_status: status, p_review_note: note.trim(),
     });
-    if (error) setMessage("This financial request could not be updated. Please try again or contact support through your Support inbox.");
+    if (error) setMessage(error.message);
     else setMessage(kind === "withdrawal" && status === "approved"
       ? "Withdrawal approved and reserved. Confirm the actual payout separately after provider verification."
       : `${label[0].toUpperCase()}${label.slice(1)} request ${status}.`);
@@ -67,7 +67,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     const { data, error } = await db.rpc("admin_reconcile_approved_deposit_v2", {
       p_request_id: row.id, p_reconciliation_note: note.trim(),
     });
-    if (error) setMessage("This financial request could not be updated. Please try again or contact support through your Support inbox.");
+    if (error) setMessage(error.message);
     else setMessage(`Approved deposit verified. ${Number((data as {new_allocations_created?:number})?.new_allocations_created || 0)} new division allocations created; no duplicate ledger credit was made.`);
     setBusyId(null); await load();
   }
@@ -87,7 +87,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     const { error } = await db.rpc("admin_confirm_withdrawal_payout_manual", {
       p_withdrawal_id: row.id, p_provider_reference: reference.trim(), p_confirmation_note: note.trim(),
     });
-    if (error) setMessage("This financial request could not be updated. Please try again or contact support through your Support inbox.");
+    if (error) setMessage(error.message);
     else setMessage("Payout confirmed. The ledger debit and principal/earnings adjustments were recorded.");
     setBusyId(null); await load();
   }
@@ -102,7 +102,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
       setMessage("Complete multi-factor authentication, then retry."); setBusyId(null); return;
     }
     const { error } = await db.rpc("admin_cancel_approved_withdrawal", { p_withdrawal_id: row.id, p_reason: reason.trim() });
-    if (error) setMessage("This financial request could not be updated. Please try again or contact support through your Support inbox."); else setMessage("Approved unpaid withdrawal cancelled; its reservation has been released.");
+    if (error) setMessage(error.message); else setMessage("Approved unpaid withdrawal cancelled; its reservation has been released.");
     setBusyId(null); await load();
   }
 

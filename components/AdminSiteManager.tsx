@@ -24,7 +24,7 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
       const key = mode === "settings" ? "platform_settings" : "website_content";
       const { data, error } = await db.rpc("admin_get_site_configuration", { p_key: key });
       if (!active) return;
-      if (error) { setSaved("Website settings could not be loaded. Please refresh and try again."); return; }
+      if (error) { setSaved(`Could not load saved website configuration: ${error.message}`); return; }
       if (mode === "settings" && data) setSettings({ ...defaultSettings, ...(data as Partial<SiteSettings>), defaultCurrency: "KES" });
       if (mode === "content" && data) setContent({ ...defaultContent, ...(data as Partial<SiteContent>) });
     })();
@@ -37,7 +37,7 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
     const safeValue = key === "platform_settings" ? { ...(value as SiteSettings), defaultCurrency: "KES" } : value;
     const { error } = await db.rpc("admin_save_site_configuration", { p_key: key, p_value: safeValue });
     setBusy(false);
-    if (error) { setSaved("Your website settings could not be saved. Please try again."); return; }
+    if (error) { setSaved(`Could not save these settings: ${error.message}`); return; }
     setSaved(key === "platform_settings" ? "Platform settings saved." : "Website content saved.");
     window.dispatchEvent(new Event("crystal-site-configuration-change"));
   }

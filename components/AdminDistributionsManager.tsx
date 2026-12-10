@@ -16,7 +16,9 @@ export default function AdminDistributionsManager() {
     const { data, error } = await db.rpc("admin_list_investment_distributions");
     if (error) {
       setRows([]);
-      setLoadError("Distribution records could not be loaded. Please refresh and try again.");
+      setLoadError(error.code === "PGRST202" || error.code === "42883" || /admin_list_investment_distributions|schema cache/i.test(error.message)
+        ? "The distribution database service has not been installed in this environment yet. The screen is ready, but records and actions will appear after the required database functions are added."
+        : `Unable to load distribution records: ${error.message}`);
     } else { setRows((data || []) as Distribution[]); setMessage(""); setLoadError(""); }
     setLoading(false);
   }, []);
@@ -28,7 +30,7 @@ export default function AdminDistributionsManager() {
     setBusyId(row.id); setMessage("");
     const { error } = await db.rpc("admin_update_distribution_status", { p_distribution_id: row.id, p_status: status });
     setBusyId(null);
-    if (error) setMessage("The distribution action could not be completed. Please try again.");
+    if (error) setMessage(error.message);
     else setMessage(`Distribution ${status.toLowerCase()}.`);
     await load();
   }
@@ -45,8 +47,8 @@ export default function AdminDistributionsManager() {
       p_distribution_id: row.id, p_provider_reference: reference.trim(), p_confirmation_note: note.trim(),
     });
     setBusyId(null);
-    if (error) setMessage("The distribution action could not be completed. Please try again.");
-    else setMessage("Payout verification was recorded successfully.");
+    if (error) setMessage(error.message);
+    else setMessage("Payout manually verified and recorded. The ledger and audit entry were posted by the database function.");
     await load();
   }
 

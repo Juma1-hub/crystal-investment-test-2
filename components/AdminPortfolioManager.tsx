@@ -9,7 +9,7 @@ export default function AdminPortfolioManager() {
   async function load() {
     const db = getSupabaseBrowserClient(); if (!db) { setMessage("Investment records are temporarily unavailable."); return; }
     const { data, error } = await db.rpc("admin_list_investment_allocations");
-    if (error) { setMessage("Investment records could not be loaded. Please refresh and try again."); return; }
+    if (error) { setMessage(`Investment records could not be loaded: ${error.message}`); return; }
     setRows((data || []) as Investment[]);
   }
   useEffect(() => { void load(); }, []);

@@ -13,7 +13,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/investor/notifications") || url.pathname.startsWith("/api") || url.pathname.includes("supabase")) return;
+  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/investor") || url.pathname.startsWith("/api") || url.pathname.includes("supabase")) return;
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
     return;
