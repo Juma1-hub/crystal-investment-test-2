@@ -52,3 +52,7 @@ The source includes manual deposit approval with idempotent eight-division alloc
 - The previously approved KES 7 trillion deposit and KES 7 withdrawal remain preserved; neither is silently adjusted.
 
 See `PROJECT-RULES-CHECKLIST.md` for the project decision checklist and outstanding blockers.
+
+## Frontend release handoff (11 December 2026)
+
+See `FRONTEND_RELEASE_HANDOFF_20261211.md` for the complete 24-requirement frontend coverage matrix, GitHub upload instructions, actual validation results, and the remaining backend/build verification requirements. The Admin Panel and Investor Dashboard intentionally use distinct layouts (Option B). The public header/footer are hidden inside authenticated workspace routes so the workspaces remain visually independent.
