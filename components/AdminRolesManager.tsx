@@ -24,6 +24,7 @@ const permissions: Permission[] = [
   { key: "support", label: "Support inbox", description: "Respond to and manage investor support enquiries.", group: "Company operations" },
   { key: "admin_conversations", label: "Admin conversations", description: "Read and send private administrator messages.", group: "Company operations" },
   { key: "reports", label: "Reports & audit", description: "View permitted reports and audit records.", group: "Governance" },
+  { key: "security_alerts", label: "Security warning centre", description: "Review and acknowledge security alerts.", group: "Governance" },
 ];
 const groups = [...new Set(permissions.map(p => p.group))];
 export default function AdminRolesManager() {
@@ -35,11 +36,11 @@ export default function AdminRolesManager() {
   const selected = useMemo(() => rows.find(r => r.user_id === selectedId && r.role === "Junior Admin"), [rows, selectedId]);
   async function load(keepSelection = true) {
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Administrator permissions are temporarily unavailable."); return; }
+    if (!db) { setMessage("Failed"); return; }
     setBusy(true);
     const { data, error } = await db.rpc("admin_list_memberships");
     setBusy(false);
-    if (error) { setMessage(`Could not load administrator memberships: ${error.message}`); return; }
+    if (error) { setMessage("Failed"); return; }
     const next = (data || []) as AdminRow[];
     setRows(next);
     const junior = keepSelection ? next.find(r => r.user_id === selectedId && r.role === "Junior Admin" && r.is_active) : undefined;
@@ -53,17 +54,17 @@ export default function AdminRolesManager() {
     const email = window.prompt("Enter the email address of an existing registered account to appoint as Junior Admin:");
     if (!email?.trim()) return;
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Administrator services are temporarily unavailable."); return; }
+    if (!db) { setMessage("Failed"); return; }
     setBusy(true);
     const { error } = await db.rpc("admin_set_membership", { p_email: email.trim().toLowerCase(), p_role: "Junior Admin", p_permissions: {} });
     setBusy(false);
-    if (error) { setMessage(`Appointment failed: ${error.message}`); return; }
-    setMessage("Junior Admin appointed with no module permissions. Select the account below to grant only the access required.");
+    if (error) { setMessage("Failed"); return; }
+    setMessage("Success");
     await load(false);
   }
   async function requireAal2(db: NonNullable<ReturnType<typeof getSupabaseBrowserClient>>) {
     const { data: assurance, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error || assurance?.currentLevel !== "aal2") { setMessage("Complete multi-factor authentication before changing administrator access."); return false; }
+    if (error || assurance?.currentLevel !== "aal2") { setMessage("Failed"); return false; }
     return true;
   }
   async function changeRole(row: AdminRow) {
@@ -74,8 +75,8 @@ export default function AdminRolesManager() {
     setBusy(true);
     const { error } = await db.rpc("admin_set_membership", { p_email: row.email, p_role: nextRole, p_permissions: row.permissions || {} });
     setBusy(false);
-    if (error) { setMessage(`Role change failed: ${error.message}`); return; }
-    setMessage(`${row.email} is now ${nextRole}.`); await load(false);
+    if (error) { setMessage("Failed"); return; }
+    setMessage("Success"); await load(false);
   }
   async function removeAccess(row: AdminRow) {
     if (!window.confirm(`Remove administrator access for ${row.email}?`)) return;
@@ -84,22 +85,22 @@ export default function AdminRolesManager() {
     setBusy(true);
     const { error } = await db.rpc("admin_remove_membership", { p_user_id: row.user_id });
     setBusy(false);
-    if (error) { setMessage(`Administrator access was not removed: ${error.message}`); return; }
+    if (error) { setMessage("Failed"); return; }
     if (selectedId === row.user_id) { setSelectedId(""); setDraft({}); }
-    setMessage(`Administrator access removed for ${row.email}.`); await load(false);
+    setMessage("Success"); await load(false);
   }
   async function save() {
     if (!selected) return;
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Administrator services are temporarily unavailable."); return; }
+    if (!db) { setMessage("Failed"); return; }
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage("For security, complete multi-factor authentication before changing administrator permissions."); return; }
+    if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage("Failed"); return; }
     const payload = Object.fromEntries(permissions.map(p => [p.key, draft[p.key] === true]));
     setBusy(true);
     const { error } = await db.rpc("admin_update_junior_permissions", { p_user_id: selected.user_id, p_permissions: payload });
     setBusy(false);
-    if (error) { setMessage(`Permissions were not changed: ${error.message}. Please refresh and try again.`); return; }
-    setMessage(`Permissions saved for ${selected.email}. Revoked permissions are no longer available to that administrator.`);
+    if (error) { setMessage("Failed"); return; }
+    setMessage("Success");
     await load(false);
     setSelectedId("");
     setDraft({});

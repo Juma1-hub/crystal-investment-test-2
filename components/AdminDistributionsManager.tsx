@@ -30,8 +30,8 @@ export default function AdminDistributionsManager() {
     setBusyId(row.id); setMessage("");
     const { error } = await db.rpc("admin_update_distribution_status", { p_distribution_id: row.id, p_status: status });
     setBusyId(null);
-    if (error) setMessage(error.message);
-    else setMessage(`Distribution ${status.toLowerCase()}.`);
+    if (error) setMessage("Failed");
+    else setMessage("Success");
     await load();
   }
 
@@ -39,7 +39,7 @@ export default function AdminDistributionsManager() {
     const reference = window.prompt("Enter the M-Pesa/bank provider transaction reference after independently confirming successful payment:");
     if (!reference || reference.trim().length < 4) return;
     const note = window.prompt("Describe how you independently verified the payment in the provider statement/portal (minimum 20 characters):");
-    if (!note || note.trim().length < 20) { setMessage("A meaningful verification note is required. A screenshot alone is not proof of payment."); return; }
+    if (!note || note.trim().length < 20) { setMessage("Failed"); return; }
     if (!window.confirm("Confirm that the provider shows this payout as successful and the amount matches exactly?")) return;
     const db = getSupabaseBrowserClient(); if (!db) return;
     setBusyId(row.id); setMessage("");
@@ -47,8 +47,8 @@ export default function AdminDistributionsManager() {
       p_distribution_id: row.id, p_provider_reference: reference.trim(), p_confirmation_note: note.trim(),
     });
     setBusyId(null);
-    if (error) setMessage(error.message);
-    else setMessage("Payout manually verified and recorded. The ledger and audit entry were posted by the database function.");
+    if (error) setMessage("Failed");
+    else setMessage("Success");
     await load();
   }
 

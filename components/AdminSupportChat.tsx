@@ -46,7 +46,7 @@ export default function AdminSupportChat() {
     if (userData.user) setUserId(userData.user.id);
     if (error) {
       setServiceReady(false);
-      setNotice("Investor support messaging is temporarily unavailable. Existing enquiries remain accessible in the support workspace.");
+      setNotice("Two-way support chat is awaiting its secure database tables, RPCs and RLS policies. The existing enquiry inbox remains available below.");
     } else {
       setServiceReady(true); setThreads((data || []) as Thread[]); setNotice("");
     }
@@ -60,27 +60,18 @@ export default function AdminSupportChat() {
     if (error) { setNotice("The selected support conversation could not be loaded."); return; }
     setMessages((data || []) as Message[]);
     const { error: readError } = await db.rpc("admin_mark_support_thread_read", { p_thread_id: threadId });
-    if (readError) setNotice("Conversation loaded, but its read status could not be updated.");
+    if (readError) setNotice("Conversation loaded, but the read receipt could not be saved.");
     await loadThreads();
   }, [loadThreads]);
 
   useEffect(() => {
     let active = true;
-    const db = getSupabaseBrowserClient();
-    if (!db) { setLoading(false); return; }
     void loadThreads();
-    const refresh = () => { if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); } };
-    const channel = db.channel("admin-support-chat")
-      .on("postgres_changes", { event: "*", schema: "public", table: "crystal_support_thread_messages" }, (payload: any) => {
-        if (userId && payload?.new?.sender_id && payload.new.sender_id !== userId && typeof Notification !== "undefined" && Notification.permission === "granted") {
-          try { new Notification("New investor support message", { body: "A new message has arrived in the CRYSTAL support inbox.", icon: "/icons/crystal-192.png", tag: `crystal-support-${payload.new.thread_id || "message"}` }); } catch { /* browser notification may be unavailable */ }
-        }
-        refresh();
-      })
-      .subscribe();
-    const timer = window.setInterval(refresh, 30000);
-    return () => { active = false; window.clearInterval(timer); void db.removeChannel(channel); };
-  }, [loadThreads, loadMessages, selectedId, userId]);
+    const timer = window.setInterval(() => {
+      if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); }
+    }, 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [loadThreads, loadMessages, selectedId]);
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
@@ -89,8 +80,8 @@ export default function AdminSupportChat() {
     setBusy(true); setNotice("");
     const { error } = await db.rpc("admin_send_support_reply", { p_thread_id: selectedId, p_message: draft.trim() });
     setBusy(false);
-    if (error) { setNotice("Reply could not be sent. Please try again later."); return; }
-    setDraft(""); await loadMessages(selectedId);
+    if (error) { setNotice("Failed"); return; }
+    setDraft(""); setNotice("Success"); await loadMessages(selectedId);
   }
 
   async function edit(message: Message) {
@@ -100,7 +91,7 @@ export default function AdminSupportChat() {
     setBusy(true);
     const { error } = await db.rpc("admin_update_support_thread_message", { p_message_id: message.id, p_message: next.trim() });
     setBusy(false);
-    if (error) { setNotice("Message could not be edited. Only your own sent messages can be edited."); return; }
+    if (error) { setNotice("Failed"); return; }
     await loadMessages(selectedId);
   }
 
@@ -110,14 +101,14 @@ export default function AdminSupportChat() {
     setBusy(true);
     const { error } = await db.rpc("admin_soft_delete_support_thread_message", { p_message_id: message.id });
     setBusy(false);
-    if (error) { setNotice("Message could not be removed. Only your own sent messages can be removed."); return; }
+    if (error) { setNotice("Failed"); return; }
     await loadMessages(selectedId);
   }
 
   return <section className="admin-panel support-admin-chat">
     <div className="admin-panel-head"><div><h3>Investor support conversations</h3><p>Two-way support messaging. Messages sent by your support team appear on the right; investor messages appear on the left.</p></div><span className="admin-pill">{unreadTotal} unread</span></div>
     {notice && <p className="admin-help" role="status">{notice}</p>}
-    {!serviceReady ? <div className="admin-empty">The support inbox is temporarily unavailable. Please use the existing enquiries workspace or try again later.</div> : <div className="support-chat-layout admin-support-chat-layout">
+    {!serviceReady ? <div className="admin-empty">Chat interface prepared. Secure message storage, read receipts and real-time delivery must be installed in Supabase before conversations can be displayed or sent.</div> : <div className="support-chat-layout admin-support-chat-layout">
       <aside className="support-thread-list"><div className="support-thread-list-head"><b>Investor inbox</b><button type="button" className="admin-secondary" onClick={() => void loadThreads()} disabled={busy}>Refresh</button></div>
         {loading ? <p className="admin-empty">Loading conversations…</p> : threads.length === 0 ? <p className="admin-empty">No support conversations yet.</p> : threads.map(thread => <button type="button" key={thread.id} className={`support-thread-item ${selectedId === thread.id ? "active" : ""}`} onClick={() => { setSelectedId(thread.id); void loadMessages(thread.id); }}><b>{thread.investor_name || "Investor"}</b><small>{thread.subject}</small><small>{thread.last_message || thread.status}</small>{Number(thread.unread_count || 0) > 0 && <span className="support-unread-badge">{thread.unread_count}</span>}</button>)}
       </aside>

@@ -1,25 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { MessageCircle, Plus, Send } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
-type SupportThread = {
-  id: string;
-  subject: string;
-  status: string;
-  unread_count?: number;
-  updated_at?: string;
-  last_message?: string;
-};
-type SupportMessage = {
-  id: string;
-  sender_id: string;
-  sender_role: string;
-  message: string;
-  created_at: string;
-  edited_at?: string | null;
-  deleted_at?: string | null;
-};
+type Thread = { id: string; subject: string; status: string; unread_count?: number; updated_at?: string; last_message?: string };
+type Message = { id: string; sender_id: string; sender_role: string; message: string; created_at: string; edited_at?: string | null; deleted_at?: string | null };
 
 export function InvestorSupportUnreadBadge() {
   const [count, setCount] = useState(0);
@@ -33,41 +19,28 @@ export function InvestorSupportUnreadBadge() {
     };
     void refresh();
     const timer = window.setInterval(() => void refresh(), 30000);
-    // Use polling here instead of Realtime. The badge is mounted in the
-    // persistent investor navigation; React remounts can race channel cleanup
-    // and subscription, which can throw and crash the whole dashboard.
     return () => { active = false; window.clearInterval(timer); };
   }, []);
-  if (!count) return null;
-  return <span className="support-unread-badge" aria-label={`${count} unread support messages`}>{count > 99 ? "99+" : count}</span>;
+  return count > 0 ? <span className="support-unread-badge" aria-label={`${count} unread messages`}>{count > 99 ? "99+" : count}</span> : null;
 }
 
 export default function InvestorSupportInbox() {
-  const [threads, setThreads] = useState<SupportThread[]>([]);
-  const [messages, setMessages] = useState<SupportMessage[]>([]);
+  const [threads, setThreads] = useState<Thread[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [subject, setSubject] = useState("");
   const [draft, setDraft] = useState("");
   const [userId, setUserId] = useState("");
-  const [notice, setNotice] = useState("");
+  const [status, setStatus] = useState<"" | "Success" | "Failed">("");
   const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
-  const [serviceReady, setServiceReady] = useState(true);
+  const [busy, setBusy] = useState(false);
 
   const loadThreads = useCallback(async () => {
     const db = getSupabaseBrowserClient();
     if (!db) { setLoading(false); return; }
-    const { data: userData } = await db.auth.getUser();
-    if (userData.user) setUserId(userData.user.id);
-    const { data, error } = await db.rpc("investor_list_support_threads");
-    if (error) {
-      setServiceReady(false);
-      setNotice("Support messaging is temporarily unavailable. Please try again later or contact our support team.");
-    } else {
-      setServiceReady(true);
-      setThreads((data || []) as SupportThread[]);
-      setNotice("");
-    }
+    const [{ data: auth }, { data, error }] = await Promise.all([db.auth.getUser(), db.rpc("investor_list_support_threads")]);
+    if (auth.user) setUserId(auth.user.id);
+    if (!error) setThreads((data || []) as Thread[]);
     setLoading(false);
   }, []);
 
@@ -75,72 +48,57 @@ export default function InvestorSupportInbox() {
     const db = getSupabaseBrowserClient();
     if (!db || !threadId) return;
     const { data, error } = await db.rpc("investor_list_support_thread_messages", { p_thread_id: threadId });
-    if (error) { setNotice("We could not load this conversation. Please try again shortly."); return; }
-    setMessages((data || []) as SupportMessage[]);
-    const { error: readError } = await db.rpc("investor_mark_support_thread_read", { p_thread_id: threadId });
-    if (readError) setNotice("Your conversation is open, but its read status could not be updated.");
+    if (error) { setStatus("Failed"); return; }
+    setMessages((data || []) as Message[]);
+    await db.rpc("investor_mark_support_thread_read", { p_thread_id: threadId });
     await loadThreads();
   }, [loadThreads]);
 
   useEffect(() => {
     let active = true;
-    const db = getSupabaseBrowserClient();
-    if (!db) { setLoading(false); return; }
     void loadThreads();
-    const refresh = () => { if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); } };
-    // Poll for updates until the Realtime lifecycle is hardened and verified.
-    // This avoids subscription/remount races taking down the investor page.
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(() => { if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); } }, 15000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [loadThreads, loadMessages, selectedId, userId]);
-
-  async function openThread(threadId: string) {
-    setSelectedId(threadId);
-    await loadMessages(threadId);
-  }
+  }, [loadThreads, loadMessages, selectedId]);
 
   async function createThread(event: React.FormEvent) {
     event.preventDefault();
     const db = getSupabaseBrowserClient();
-    if (!db || !subject.trim() || draft.trim().length < 2) return;
-    setSending(true); setNotice("");
+    if (!db || !subject.trim() || !draft.trim()) { setStatus("Failed"); return; }
+    setBusy(true); setStatus("");
     const { data, error } = await db.rpc("investor_create_support_thread", { p_subject: subject.trim(), p_message: draft.trim() });
-    setSending(false);
-    if (error) { setNotice("We could not send your message. Please try again later."); return; }
-    setSubject(""); setDraft("");
+    setBusy(false);
+    if (error || !data) { setStatus("Failed"); return; }
+    setSubject(""); setDraft(""); setStatus("Success");
+    const id = typeof data === "string" ? data : (data as any).id;
     await loadThreads();
-    if (typeof data === "string") await openThread(data);
+    if (id) { setSelectedId(id); await loadMessages(id); }
   }
 
   async function sendReply(event: React.FormEvent) {
     event.preventDefault();
     const db = getSupabaseBrowserClient();
-    if (!db || !selectedId || !draft.trim()) return;
-    setSending(true); setNotice("");
+    if (!db || !selectedId || !draft.trim()) { setStatus("Failed"); return; }
+    setBusy(true); setStatus("");
     const { error } = await db.rpc("investor_send_support_message", { p_thread_id: selectedId, p_message: draft.trim() });
-    setSending(false);
-    if (error) { setNotice("Your reply could not be sent. Please try again later."); return; }
-    setDraft(""); await loadMessages(selectedId);
+    setBusy(false);
+    if (error) { setStatus("Failed"); return; }
+    setDraft(""); setStatus("Success"); await loadMessages(selectedId);
   }
 
-  return <section className="support-chat-panel">
-    <div className="support-chat-heading"><div><span className="eyebrow">INVESTOR SERVICES</span><h3>Support inbox</h3><p>Send a message to the CRYSTAL support team and follow replies here.</p></div></div>
-    {notice && <p className="admin-help" role="status">{notice}</p>}
-    {!serviceReady ? <form className="support-new-thread" onSubmit={createThread}>
-      <p>Our support team is temporarily unavailable through this inbox. You can prepare your message and try again shortly.</p>
-      <label>Subject<input value={subject} onChange={e => setSubject(e.target.value)} maxLength={180} required /></label>
-      <label>Message<textarea value={draft} onChange={e => setDraft(e.target.value)} maxLength={5000} required /></label>
-      <button className="button button-gold" disabled={sending}>{sending ? "Sending…" : "Try sending message"}</button>
-    </form> : <div className="support-chat-layout">
-      <aside className="support-thread-list"><div className="support-thread-list-head"><b>Your conversations</b><button type="button" className="admin-secondary" onClick={() => { setSelectedId(""); setMessages([]); setDraft(""); }}>New message</button></div>
-        {loading ? <p className="portal-empty">Loading conversations…</p> : threads.length === 0 ? <p className="portal-empty">No support conversations yet.</p> : threads.map(thread => <button type="button" key={thread.id} className={`support-thread-item ${selectedId === thread.id ? "active" : ""}`} onClick={() => void openThread(thread.id)}><b>{thread.subject || "Support request"}</b><small>{thread.last_message || thread.status}</small>{Number(thread.unread_count || 0) > 0 && <span className="support-unread-badge">{thread.unread_count}</span>}</button>)}
+  return <section className="support-chat-panel investor-chat-workspace">
+    <header className="support-chat-heading"><div><span className="eyebrow">INVESTOR SERVICES</span><h3>Support inbox</h3><p>Private conversations with the CRYSTAL support team.</p></div><MessageCircle size={25}/></header>
+    {status && <p className={`action-result ${status === "Success" ? "success" : "failed"}`} role="status">{status}</p>}
+    <div className="support-chat-layout">
+      <aside className="support-thread-list"><div className="support-thread-list-head"><b>Conversations</b><button type="button" className="admin-secondary" onClick={() => { setSelectedId(""); setMessages([]); setDraft(""); setStatus(""); }}><Plus size={14}/> New</button></div>
+        {loading ? <p className="portal-empty">Loading…</p> : threads.length === 0 ? <p className="portal-empty">No conversations</p> : threads.map(thread => <button type="button" key={thread.id} className={`support-thread-item ${selectedId === thread.id ? "active" : ""}`} onClick={() => { setSelectedId(thread.id); void loadMessages(thread.id); }}><b>{thread.subject || "Support request"}</b><small>{thread.last_message || thread.status}</small>{Number(thread.unread_count || 0) > 0 && <span className="support-unread-badge">{thread.unread_count}</span>}</button>)}
       </aside>
       <div className="support-conversation">
-        {!selectedId ? <form className="support-new-thread" onSubmit={createThread}><h4>Start a conversation</h4><label>Subject<input value={subject} onChange={e => setSubject(e.target.value)} maxLength={180} required /></label><label>Message<textarea value={draft} onChange={e => setDraft(e.target.value)} maxLength={5000} required /></label><button className="button button-gold" disabled={sending}>{sending ? "Sending…" : "Send to support"}</button></form> : <>
-          <div className="support-message-list">{messages.length === 0 ? <p className="portal-empty">No messages in this conversation yet.</p> : messages.map(message => <article key={message.id} className={`support-message-bubble ${message.sender_id === userId ? "sent" : "received"}`}><div className="support-message-meta">{message.sender_id === userId ? "You" : "CRYSTAL Support"} · {new Date(message.created_at).toLocaleString()}{message.edited_at ? " · edited" : ""}</div><p>{message.deleted_at ? "This message was removed." : message.message}</p></article>)}</div>
-          <form className="support-reply-form" onSubmit={sendReply}><label htmlFor="investor-support-reply">Reply</label><textarea id="investor-support-reply" value={draft} onChange={e => setDraft(e.target.value)} maxLength={5000} required /><button className="button button-gold" disabled={sending}>{sending ? "Sending…" : "Send reply"}</button></form>
+        {!selectedId ? <form className="support-new-thread" onSubmit={createThread}><h4>Start a conversation</h4><label>Subject<input value={subject} onChange={e => setSubject(e.target.value)} maxLength={180} required/></label><label>Message<textarea value={draft} onChange={e => setDraft(e.target.value)} maxLength={5000} required/></label><button className="button button-gold" disabled={busy}><Send size={15}/>{busy ? "Sending…" : "Send message"}</button></form> : <>
+          <div className="support-message-list">{messages.length === 0 ? <p className="portal-empty">No messages yet</p> : messages.map(message => <article key={message.id} className={`support-message-bubble ${message.sender_id === userId ? "sent" : "received"}`}><div className="support-message-meta">{message.sender_id === userId ? "You" : "CRYSTAL Support"} · {new Date(message.created_at).toLocaleString()}</div><p>{message.deleted_at ? "Message removed" : message.message}</p></article>)}</div>
+          <form className="support-reply-form" onSubmit={sendReply}><label htmlFor="investor-support-reply">Message</label><textarea id="investor-support-reply" value={draft} onChange={e => setDraft(e.target.value)} maxLength={5000} required/><button className="button button-gold" disabled={busy}><Send size={15}/>{busy ? "Sending…" : "Send"}</button></form>
         </>}
       </div>
-    </div>}
+    </div>
   </section>;
 }
