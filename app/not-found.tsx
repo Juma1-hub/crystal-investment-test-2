@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <section className="section section-soft"><div className="container form-shell"><div className="eyebrow">Page not found</div><h1 className="system-page-title">We can’t find that page.</h1><p>The page may have moved, or the address may be incorrect. You can return to the homepage and continue from there.</p><Link className="button button-gold" href="/">Return to homepage</Link></div></section>}

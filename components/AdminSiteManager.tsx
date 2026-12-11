@@ -2,9 +2,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
-type SiteSettings = { contactEmail: string; contactPhone: string; headquarters: string; defaultCurrency: string; footerTagline: string };
+type SiteSettings = { contactEmail: string; contactPhone: string; headquarters: string; physicalAddress: string; supportEmail: string; supportPhone: string; defaultCurrency: string; footerTagline: string };
 type SiteContent = { homeEyebrow: string; homeDescription: string; aboutIntro: string; opportunitiesIntro: string };
-const defaultSettings: SiteSettings = { contactEmail: "", contactPhone: "", headquarters: "Kenya", defaultCurrency: "KES", footerTagline: "Investing Today. Building Tomorrow." };
+const defaultSettings: SiteSettings = { contactEmail: "", contactPhone: "", headquarters: "Kenya", physicalAddress: "", supportEmail: "", supportPhone: "", defaultCurrency: "KES", footerTagline: "Investing Today. Building Tomorrow." };
 const defaultContent: SiteContent = {
   homeEyebrow: "A considered approach to investing",
   homeDescription: "We explore investment opportunities across sectors and markets, guided by disciplined evaluation, thoughtful capital allocation and a long-term perspective.",
@@ -47,6 +47,9 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
     <label>Investor relations email<input type="email" value={settings.contactEmail} onChange={e => setSettings({ ...settings, contactEmail: e.target.value })} placeholder="investors@yourdomain.com"/></label>
     <label>Contact telephone<input value={settings.contactPhone} onChange={e => setSettings({ ...settings, contactPhone: e.target.value })} placeholder="+254 ..."/></label>
     <label>Headquarters<input value={settings.headquarters} onChange={e => setSettings({ ...settings, headquarters: e.target.value })}/></label>
+    <label className="wide-field">Physical address<input value={settings.physicalAddress} onChange={e => setSettings({ ...settings, physicalAddress: e.target.value })} placeholder="Office / building / street address"/></label>
+    <label>Support email<input type="email" value={settings.supportEmail} onChange={e => setSettings({ ...settings, supportEmail: e.target.value })}/></label>
+    <label>Support phone<input value={settings.supportPhone} onChange={e => setSettings({ ...settings, supportPhone: e.target.value })}/></label>
     <label>Default account currency<input value="KES" readOnly/></label>
     <label className="wide-field">Footer tagline<input value={settings.footerTagline} onChange={e => setSettings({ ...settings, footerTagline: e.target.value })}/></label>
     <button className="admin-primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save platform settings"}</button>

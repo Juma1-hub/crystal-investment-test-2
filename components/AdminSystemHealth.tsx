@@ -11,7 +11,7 @@ export default function AdminSystemHealth() {
     const db = getSupabaseBrowserClient();
     if (!db) { setMessage("System health service is unavailable."); setLoading(false); return; }
     const { data, error } = await db.rpc("admin_get_system_health");
-    if (error) setMessage(error.message); else setHealth(data as Health);
+    if (error) setMessage("System diagnostics are temporarily unavailable. Please retry or contact the platform administrator."); else setHealth(data as Health);
     setLoading(false);
   }
   useEffect(() => { void load(); }, []);

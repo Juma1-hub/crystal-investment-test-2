@@ -1,0 +1,1 @@
+export default function Loading(){return <section className="section section-soft" aria-live="polite" aria-busy="true"><div className="container"><div className="loading-surface"><span className="loading-indicator" aria-hidden="true"/><p>Loading your page…</p></div></div></section>}

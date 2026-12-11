@@ -62,7 +62,7 @@ export default function InvestorSupportInbox() {
     const { data, error } = await db.rpc("investor_list_support_threads");
     if (error) {
       setServiceReady(false);
-      setNotice("Investor support chat is awaiting its secure database tables and permissions. Your existing account and financial records are unaffected.");
+      setNotice("Support messaging is temporarily unavailable. Please try again later or contact our support team.");
     } else {
       setServiceReady(true);
       setThreads((data || []) as SupportThread[]);
@@ -75,10 +75,10 @@ export default function InvestorSupportInbox() {
     const db = getSupabaseBrowserClient();
     if (!db || !threadId) return;
     const { data, error } = await db.rpc("investor_list_support_thread_messages", { p_thread_id: threadId });
-    if (error) { setNotice("Messages could not be loaded. The support database service may not be installed yet."); return; }
+    if (error) { setNotice("We could not load this conversation. Please try again shortly."); return; }
     setMessages((data || []) as SupportMessage[]);
     const { error: readError } = await db.rpc("investor_mark_support_thread_read", { p_thread_id: threadId });
-    if (readError) setNotice("Messages are visible, but read receipts are not yet available.");
+    if (readError) setNotice("Your conversation is open, but its read status could not be updated.");
     await loadThreads();
   }, [loadThreads]);
 
@@ -106,7 +106,7 @@ export default function InvestorSupportInbox() {
     setSending(true); setNotice("");
     const { data, error } = await db.rpc("investor_create_support_thread", { p_subject: subject.trim(), p_message: draft.trim() });
     setSending(false);
-    if (error) { setNotice("Your message could not be submitted because the secure support-chat database service is not ready yet."); return; }
+    if (error) { setNotice("We could not send your message. Please try again later."); return; }
     setSubject(""); setDraft("");
     await loadThreads();
     if (typeof data === "string") await openThread(data);
@@ -119,7 +119,7 @@ export default function InvestorSupportInbox() {
     setSending(true); setNotice("");
     const { error } = await db.rpc("investor_send_support_message", { p_thread_id: selectedId, p_message: draft.trim() });
     setSending(false);
-    if (error) { setNotice("Your reply could not be sent. Please try again when the support service is available."); return; }
+    if (error) { setNotice("Your reply could not be sent. Please try again later."); return; }
     setDraft(""); await loadMessages(selectedId);
   }
 
@@ -127,10 +127,10 @@ export default function InvestorSupportInbox() {
     <div className="support-chat-heading"><div><span className="eyebrow">INVESTOR SERVICES</span><h3>Support inbox</h3><p>Send a message to the CRYSTAL support team and follow replies here.</p></div></div>
     {notice && <p className="admin-help" role="status">{notice}</p>}
     {!serviceReady ? <form className="support-new-thread" onSubmit={createThread}>
-      <p>The inbox interface is prepared, but secure messaging will become available after the database support-chat service is installed.</p>
+      <p>Our support team is temporarily unavailable through this inbox. You can prepare your message and try again shortly.</p>
       <label>Subject<input value={subject} onChange={e => setSubject(e.target.value)} maxLength={180} required /></label>
       <label>Message<textarea value={draft} onChange={e => setDraft(e.target.value)} maxLength={5000} required /></label>
-      <button className="button button-gold" disabled>Messaging service not yet connected</button>
+      <button className="button button-gold" disabled={sending}>{sending ? "Sending…" : "Try sending message"}</button>
     </form> : <div className="support-chat-layout">
       <aside className="support-thread-list"><div className="support-thread-list-head"><b>Your conversations</b><button type="button" className="admin-secondary" onClick={() => { setSelectedId(""); setMessages([]); setDraft(""); }}>New message</button></div>
         {loading ? <p className="portal-empty">Loading conversations…</p> : threads.length === 0 ? <p className="portal-empty">No support conversations yet.</p> : threads.map(thread => <button type="button" key={thread.id} className={`support-thread-item ${selectedId === thread.id ? "active" : ""}`} onClick={() => void openThread(thread.id)}><b>{thread.subject || "Support request"}</b><small>{thread.last_message || thread.status}</small>{Number(thread.unread_count || 0) > 0 && <span className="support-unread-badge">{thread.unread_count}</span>}</button>)}

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import SiteChrome from "@/components/SiteChrome";
 import PWAInstaller from "@/components/PWAInstaller";
 import SiteTrafficTracker from "@/components/SiteTrafficTracker";
 
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
     apple: [{ url: "/icons/crystal-192.png", sizes: "192x192", type: "image/png" }]
   }
 };
-export const viewport: Viewport = { themeColor: "#102a36", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#174b3b", width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body><SiteHeader/><main>{children}</main><SiteFooter/><PWAInstaller/><SiteTrafficTracker/></body></html>;
+  return <html lang="en"><body><a className="skip-link" href="#main-content">Skip to content</a><SiteChrome><div id="main-content" tabIndex={-1}>{children}</div></SiteChrome><PWAInstaller/><SiteTrafficTracker/></body></html>;
 }

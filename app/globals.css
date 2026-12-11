@@ -487,3 +487,278 @@
 /* Support chat and notification controls */
 .support-chat-panel{display:grid;gap:16px}.support-chat-heading h3{margin:4px 0}.support-chat-heading p{margin:0;color:#697981;font-size:13px}.support-chat-layout{display:grid;grid-template-columns:minmax(220px,290px) minmax(0,1fr);gap:14px;min-height:420px}.support-thread-list{border:1px solid rgba(23,60,73,.13);border-radius:14px;overflow:hidden;background:#fff}.support-thread-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px;border-bottom:1px solid rgba(23,60,73,.1)}.support-thread-item{position:relative;display:grid;gap:5px;width:100%;padding:13px;text-align:left;border:0;border-bottom:1px solid rgba(23,60,73,.08);background:#fff;color:#203a45;cursor:pointer}.support-thread-item:hover,.support-thread-item.active{background:#f1f6f7}.support-thread-item b{font-size:13px}.support-thread-item small{font-size:11px;color:#718087;overflow-wrap:anywhere}.support-unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#b68a48;color:#fff;font-size:10px;font-weight:700}.dashboard-nav-link .support-unread-badge{margin-left:auto}.support-conversation{display:flex;min-width:0;flex-direction:column;border:1px solid rgba(23,60,73,.13);border-radius:14px;background:#fff;overflow:hidden}.support-message-list{display:flex;flex:1;flex-direction:column;gap:12px;min-height:280px;max-height:520px;overflow:auto;padding:16px;background:#f7f9f9}.support-message-bubble{max-width:min(82%,620px);padding:11px 13px;border:1px solid rgba(23,60,73,.1);border-radius:13px;background:#fff;overflow-wrap:anywhere}.support-message-bubble.sent{align-self:flex-end;background:#eaf2f3;border-color:#d6e5e8}.support-message-bubble.received{align-self:flex-start}.support-message-bubble p{margin:7px 0 0;white-space:pre-wrap;font-size:13px;line-height:1.55}.support-message-meta{font-size:10px;color:#718087}.support-message-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}.support-message-actions button{padding:2px 0;border:0;background:transparent;color:#526d78;font-size:11px;text-decoration:underline;cursor:pointer}.support-reply-form,.support-new-thread{display:grid;gap:10px;padding:14px}.support-reply-form{border-top:1px solid rgba(23,60,73,.1)}.support-reply-form label,.support-new-thread label{display:grid;gap:6px;font-size:12px;font-weight:650;color:#354d57}.support-reply-form textarea,.support-new-thread textarea,.support-new-thread input{width:100%;padding:11px;border:1px solid #cbd6d9;border-radius:9px;background:#fff;color:#203a45;font:inherit}.support-reply-form textarea,.support-new-thread textarea{min-height:90px;resize:vertical}.support-new-thread{max-width:700px}.support-new-thread h4{margin:0}.support-new-thread p{margin:0;color:#697981;font-size:13px;line-height:1.5}.admin-support-chat-layout{margin-top:12px}.admin-analytics-refresh{display:flex;align-items:center;gap:10px;color:#718087;font-size:11px}.admin-notification-form{max-width:760px}.investor-notification-settings{max-width:900px}
 @media(max-width:760px){.support-chat-layout{grid-template-columns:1fr}.support-thread-list{max-height:260px;overflow:auto}.support-message-bubble{max-width:94%}.admin-analytics-refresh{align-items:flex-end;flex-direction:column}}
+
+/* CRYSTAL frontend additions: security centre and clearly separated income. */
+.admin-security-alerts .admin-panel-head h3{display:flex;align-items:center;gap:9px}.security-alert-summary{display:flex;flex-wrap:wrap;gap:18px;margin:16px 0;padding:12px 14px;background:#f7f8fa;border-radius:7px;color:#526174;font-size:12px}.security-alert-summary b{font-size:16px;color:#26384b;margin-right:4px}.security-alert-summary .critical-count b{color:#a52e2e}.security-filter{display:flex;align-items:center;gap:10px;margin:12px 0 16px;color:#647286;font-size:11px}.security-filter select{padding:8px 10px;border:1px solid #dfe4e9;border-radius:5px;background:white;color:#304257}.security-alert-list{display:grid;gap:10px}.security-alert-row{padding:15px;border:1px solid #e6eaf0;border-radius:7px;background:#fff}.security-alert-top,.security-alert-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.security-alert-top small,.security-alert-row>small{color:#8290a0;font-size:10px}.security-alert-row h4{margin:10px 0 5px;color:#26384b;font-size:13px}.security-alert-row p{margin:0 0 9px;color:#657487;font-size:11px;line-height:1.55}.security-severity{display:inline-block;padding:5px 9px;border-radius:20px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;background:#eef1f5;color:#526174}.security-critical{background:#fae9e8;color:#a52e2e}.security-high{background:#fff0e4;color:#a75b20}.security-medium{background:#fff7df;color:#927021}.security-low{background:#eaf4ed;color:#39744c}.security-alert-actions{justify-content:flex-start;margin-top:12px}.income-period-heading{margin-top:13px;padding-top:12px;border-top:1px solid #edf0f3;color:#8b6c39;font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}.referral-income-row{padding-top:8px;border-top:1px dashed #e5e8ed}
+@media(max-width:680px){.security-alert-actions button{flex:1}.security-alert-row{padding:12px}.security-alert-summary{gap:10px}}
+
+/* ================================================================
+   CRYSTAL INVESTMENTS — MODERN CORPORATE DESIGN SYSTEM
+   Direction: contemporary investment institution; evergreen, warm
+   neutrals, restrained brass accent, clean surfaces and clear hierarchy.
+   ================================================================ */
+:root{
+  --navy:#173c36;--navy2:#214d45;--gold:#b58a50;--gold2:#d2ad78;
+  --ink:#1d2b2a;--muted:#687875;--paper:#f4f7f5;--line:#e1e9e5;
+  --crystal-green:#173c36;--crystal-green-2:#24594f;--crystal-mint:#eaf2ee;
+  --crystal-surface:#ffffff;--crystal-shadow:0 12px 34px rgba(25,57,49,.07);
+}
+html{scroll-padding-top:88px}
+body{background:#fff;color:var(--ink);font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:'Manrope',sans-serif;letter-spacing:-.025em}
+.container{width:min(1200px,calc(100% - 56px))}
+.site-header{height:82px;background:rgba(255,255,255,.94);border-bottom:1px solid #e8eeeb;box-shadow:0 4px 18px rgba(22,55,47,.035)}
+.brand{color:var(--crystal-green);letter-spacing:1.2px}
+.brand-mark{border:1px solid var(--gold);color:var(--crystal-green);border-radius:10px}
+.main-nav{gap:clamp(14px,2vw,27px);color:#52635e;font-size:12px}
+.main-nav>a:not(.button):hover{color:var(--crystal-green-2)}
+.button{border-radius:8px;padding:13px 19px;font-size:12px;letter-spacing:.01em}
+.button-gold{background:var(--crystal-green);color:#fff;box-shadow:0 5px 14px rgba(23,60,54,.13)}
+.button-gold:hover{background:var(--crystal-green-2);color:#fff;transform:translateY(-2px)}
+.button-outline{border:1px solid rgba(255,255,255,.58);border-radius:8px}
+.hero{min-height:610px;background-image:linear-gradient(90deg,rgba(13,43,37,.94) 0%,rgba(19,58,50,.82) 52%,rgba(19,58,50,.28) 100%),url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=3200&q=95');background-position:center;background-size:cover}
+.hero-content{max-width:710px;padding:108px 0}
+.eyebrow{color:#dfc49b;letter-spacing:2.4px;font-size:10px}
+.eyebrow:before{background:var(--gold2)}
+h1{font-weight:700;letter-spacing:-2.4px}
+.hero h1{font-size:clamp(43px,5.3vw,66px);line-height:1.06}
+.hero h1 em{color:#dfc49b}
+.hero p{color:#e0e9e5;font-size:15px;line-height:1.85}
+.hero-note{border-color:rgba(255,255,255,.22);color:#d4dfda}
+.section{padding:88px 0}
+.section-soft{background:#f5f8f6}
+.section-head h2,.content-narrow h2{color:var(--crystal-green)}
+.section-head p,.body-copy{color:#687875}
+.cards{gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:25px;min-height:205px;box-shadow:0 5px 18px rgba(25,57,49,.025)}
+.card:hover{border-color:#b9cec4;box-shadow:var(--crystal-shadow);transform:translateY(-4px)}
+.card-number{display:inline-block!important;color:var(--gold);font-size:10px}
+.card h3{color:var(--crystal-green);margin:20px 0 9px}
+.card p{color:#687875}
+.op-card,.division-item,.division-detail{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.op-card{box-shadow:0 5px 18px rgba(25,57,49,.035)}
+.op-content{padding:23px}
+.tag,.text-link{color:#98713b}
+.division-item{padding:23px}
+.division-detail{padding:25px}
+.division-detail-head{border-color:var(--line)}
+.division-detail-head h2,.division-item h3,.op-content h3{color:var(--crystal-green)}
+.form-shell{border:1px solid var(--line);border-radius:15px;box-shadow:var(--crystal-shadow);padding:36px}
+.form-shell h2{color:var(--crystal-green)}
+.form-grid input,.form-grid select,.form-grid textarea,.admin-site-form input,.admin-site-form select,.admin-site-form textarea{border:1px solid #dce6e1;border-radius:8px;background:#fff}
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{border-color:#6e9b8b;box-shadow:0 0 0 3px rgba(46,113,94,.10)}
+.page-hero{background-image:linear-gradient(90deg,rgba(13,43,37,.94),rgba(19,58,50,.78)),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=3200&q=95');padding:88px 0}
+.page-hero h1{font-size:clamp(38px,4.5vw,54px)}
+.image-panel{border-radius:14px;overflow:hidden}
+.image-caption{border-radius:8px;box-shadow:var(--crystal-shadow)}
+.disclaimer{background:#f4f2eb;border-left:3px solid var(--gold);border-radius:8px;color:#5f655e}
+.cta-band{background:linear-gradient(110deg,#173c36,#24594f);padding:66px 0}
+.site-footer{background:#f3f6f4;border-top:1px solid #e1e9e5;color:#30413c}
+.site-footer h4{color:var(--crystal-green)}
+.site-footer a:not(.brand){color:#52635e}
+.footer-bottom{border-color:#dce5e0;color:#74817c}
+
+/* Investor workspace */
+.investor-shell{background:#f4f7f5;color:var(--ink);grid-template-columns:264px minmax(0,1fr)}
+.investor-sidebar{background:#173c36;color:#edf4f0;border-right:0;padding:27px 18px}
+.investor-brand{color:#fff;margin:0 0 38px 7px}
+.investor-brand .brand-mark{color:#e1c49a;border-color:#b58a50}
+.investor-brand small{color:#d6bb91}
+.investor-label{color:#a9c0b6}
+.investor-sidebar nav .dashboard-nav-link,.investor-sidebar nav .dashboard-nav-link.subnav-link{border:0;border-radius:8px;color:#d3e0da;padding:11px 13px;background:transparent}
+.investor-sidebar nav .dashboard-nav-link:hover,.investor-sidebar nav .dashboard-nav-link.active,.investor-sidebar nav .dashboard-nav-link.subnav-link.active{background:rgba(255,255,255,.12);border:0;color:#fff}
+.investor-sidebar nav .dashboard-nav-link.subnav-link{color:#b8ccc3}
+.investor-sidebar .sidebar-logout{color:#d3e0da;border-color:rgba(255,255,255,.16)}
+.sidebar-help{border-color:rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.045)}
+.sidebar-help svg,.sidebar-help a{color:#e0c49a}
+.investor-main{background:#f4f7f5;padding:34px clamp(20px,3.5vw,54px)}
+.investor-top{margin-bottom:24px}
+.investor-top h1{font-size:27px;color:var(--crystal-green);letter-spacing:-.8px}
+.investor-top p{color:#71817b}
+.investor-top-actions button{border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px rgba(25,57,49,.035)}
+.avatar{background:#e5eee8;color:var(--crystal-green)}
+.account-welcome{background:linear-gradient(115deg,#173c36,#286052);border:0;border-radius:14px;padding:26px 29px;box-shadow:0 12px 28px rgba(23,60,54,.12);color:#fff}
+.account-welcome span,.account-number{color:#e2c69e}
+.account-welcome p{color:#d8e6df}
+.account-number strong{color:#fff}
+.stat-grid{gap:14px}
+.investor-stat,.portal-card{background:#fff;border:1px solid #e3ebe6;border-radius:12px;padding:19px;box-shadow:0 4px 16px rgba(25,57,49,.025)}
+.investor-stat{border-bottom:1px solid #e3ebe6}
+.investor-stat strong{color:var(--crystal-green);font-size:23px}
+.investor-stat span,.investor-stat small{color:#72817b}
+.stat-icon{background:#edf4ef;color:#2e6b58;border-radius:10px}
+.investor-grid{gap:16px}
+.card-heading h3{color:var(--crystal-green)}
+.card-heading>a,.quick-actions a{color:#98713b}
+.quick-actions b{color:#31443d}
+.empty-chart{border-radius:10px;background:#f8faf8}
+
+/* Admin workspace */
+.admin-shell{background:#f4f7f5;color:var(--ink);grid-template-columns:264px minmax(0,1fr)}
+.admin-sidebar{background:#173c36;color:#eaf2ed;padding:25px 17px}
+.admin-sidebar a,.admin-sidebar button{border-radius:8px}
+.admin-main{background:#f4f7f5}
+.admin-welcome{background:linear-gradient(115deg,#173c36,#286052)!important;color:#fff!important;border:0!important;border-radius:14px!important;box-shadow:0 12px 28px rgba(23,60,54,.11)}
+.admin-welcome h2{color:#fff!important}
+.admin-welcome p,.admin-welcome>div:first-child>span,.admin-date{color:#d9e7e0!important}
+.admin-panel,.admin-stat{background:#fff!important;border:1px solid #e3ebe6!important;border-radius:12px!important;box-shadow:0 4px 16px rgba(25,57,49,.025)!important}
+.admin-stat{padding:18px!important}
+.admin-panel{padding:20px!important}
+.admin-panel h3,.admin-panel-head h3{color:var(--crystal-green)}
+.admin-quick-links button{border:1px solid #e1eae5;border-radius:10px;background:#fff;color:#2e6b58}
+.admin-quick-links button:hover{border-color:#a9c4b6;background:#f7faf8}
+.admin-quick-links b{color:#29443a}
+.admin-table th{background:#edf4ef;color:#4c6258}
+.admin-table td{border-color:#e7eee9}
+.admin-site-form input,.admin-site-form select,.admin-site-form textarea{border-radius:8px}
+.admin-site-form button,.admin-panel button{border-radius:8px}
+.admin-permission-editor,.permission-editor{border-radius:12px}
+.permission-option{border-radius:9px}
+.permission-option input:checked+.permission-check{background:#24594f;border-color:#24594f}
+.support-thread-list,.support-conversation{border-color:#e1eae5;border-radius:12px}
+.support-message-list{background:#f4f8f5}
+.support-message-bubble{border-radius:12px}
+.support-message-bubble.sent{background:#e8f2ed;border-color:#d2e4d9}
+.support-thread-item:hover,.support-thread-item.active{background:#edf5f0}
+.security-alert-summary{background:#f4f8f5;border-radius:9px}
+.security-alert-row{border-color:#e2ebe6;border-radius:10px}
+
+/* Inputs, controls, tables and focus states */
+button,input,select,textarea{font-family:inherit}
+button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+:focus-visible{outline:3px solid rgba(47,119,96,.25);outline-offset:2px}
+.admin-table-wrap{border:1px solid #e2ebe6;border-radius:10px;overflow:auto}
+.admin-table{border-collapse:separate;border-spacing:0}
+.currency-fixed{border-radius:8px;border-color:#dfe8e3;color:var(--crystal-green)}
+.pwa-install-banner{border-radius:14px;border-color:#dce8e1;box-shadow:0 18px 55px rgba(23,60,54,.16)}
+.pwa-install-icon{background:#eaf2ee;color:#24594f}
+.pwa-install-actions button{background:#173c36;border-radius:8px}
+
+@media(max-width:950px){.investor-shell,.admin-shell{grid-template-columns:1fr}.investor-sidebar,.admin-sidebar{position:relative;top:auto;height:auto;min-height:0}.investor-main{padding:24px 20px}}
+@media(max-width:760px){
+ .container{width:calc(100% - 36px)}.site-header{height:72px}
+ .main-nav{top:72px;border-color:#e3ebe6;border-radius:0 0 12px 12px;box-shadow:0 15px 30px rgba(23,60,54,.10)}
+ .hero{min-height:560px;background-position:60% center}.hero-content{padding:76px 0}
+ .section{padding:64px 0}.form-shell{padding:26px 20px}
+ .investor-sidebar{background:#173c36;border:0}.investor-sidebar nav .dashboard-nav-link,.investor-sidebar nav .dashboard-nav-link.subnav-link{color:#d3e0da;border:0}
+ .investor-sidebar nav .dashboard-nav-link.active,.investor-sidebar nav .dashboard-nav-link.subnav-link.active{background:rgba(255,255,255,.12);color:#fff;border:0}
+ .investor-main{background:#f4f7f5;padding:18px 14px 30px}.account-welcome{padding:20px 18px}
+ .investor-stat,.portal-card{padding:14px 12px;background:#fff;border:1px solid #e3ebe6;border-radius:10px}
+ .admin-panel,.admin-stat{padding:14px!important;border-radius:10px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Distinct role experiences: executive admin workspace vs investor portal */
+:root{--ci-forest:#174b3b;--ci-forest-deep:#10382d;--ci-sage:#e9f0eb;--ci-paper:#f6f7f4;--ci-ink:#1e2b27;--ci-muted:#68766f;--ci-line:#e1e8e2;--ci-gold:#b79a61}
+.investor-shell{background:var(--ci-paper)!important;color:var(--ci-ink)}
+.investor-sidebar{background:#fff!important;border-right:1px solid var(--ci-line)!important;box-shadow:4px 0 24px rgba(25,55,42,.035)}
+.investor-brand,.investor-sidebar-head .investor-brand{color:var(--ci-forest)!important}
+.investor-label,.investor-sidebar .investor-label{color:#829087!important;letter-spacing:.14em;font-weight:750}
+.dashboard-nav-link{border-radius:11px!important;margin:3px 10px!important;color:#52635a!important;transition:background .18s ease,color .18s ease}
+.dashboard-nav-link.active{background:var(--ci-sage)!important;color:var(--ci-forest)!important;font-weight:750}
+.dashboard-nav-link:hover{background:#f0f4f0!important;color:var(--ci-forest)!important}
+.investor-main{background:var(--ci-paper)!important}
+.investor-main .portal-card,.investor-main .account-welcome{border:1px solid var(--ci-line)!important;border-radius:18px!important;box-shadow:0 8px 28px rgba(25,55,42,.045)!important;background:#fff}
+.investor-main .account-welcome{background:linear-gradient(115deg,#fff 0%,#f0f5f0 100%)!important}
+.investor-main .account-welcome h2{color:var(--ci-forest-deep)!important;font-weight:750;letter-spacing:-.035em}
+.investor-main .quick-actions a{border:1px solid var(--ci-line)!important;border-radius:13px!important;background:#fff!important}
+.investor-main .quick-actions a:hover{border-color:#a9c0b1!important;background:#f7faf7!important}
+/* Admin is intentionally more executive: deep forest navigation, dense operational workspace */
+.admin-shell{background:#f2f5f2!important;color:var(--ci-ink)}
+.admin-sidebar{background:linear-gradient(180deg,#153f33 0%,#102f28 100%)!important;border-right:0!important;box-shadow:8px 0 30px rgba(15,45,35,.12)}
+.admin-brand{color:#fff!important}
+.admin-brand small{color:#c2d4c9!important;letter-spacing:.15em}
+.admin-nav-label{color:#9fb8aa!important;letter-spacing:.16em;font-weight:800}
+.admin-sidebar nav button{color:#d8e4dc!important;border-radius:10px!important;margin:2px 8px!important}
+.admin-sidebar nav button.active{background:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:inset 3px 0 0 #c9ad75}
+.admin-sidebar nav button:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+.admin-sidebar-bottom{border-top:1px solid rgba(255,255,255,.15)!important}
+.admin-sidebar-bottom a,.admin-sidebar-bottom button{color:#d8e4dc!important}
+.admin-main{background:#f2f5f2!important}
+.admin-topbar{background:rgba(255,255,255,.94)!important;border-bottom:1px solid var(--ci-line)!important;box-shadow:0 3px 18px rgba(20,50,38,.035)!important;backdrop-filter:blur(12px)}
+.admin-eyebrow{color:#7a8d81!important;letter-spacing:.16em;font-size:10px;font-weight:800}
+.admin-topbar h1{color:#183d30!important;font-weight:780;letter-spacing:-.035em}
+.admin-status{background:#edf4ef!important;color:#315c46!important;border:1px solid #dce9df!important;border-radius:99px!important}
+.admin-status i{background:#4b9870!important}
+.admin-panel,.admin-stat,.admin-welcome,.admin-notice{border:1px solid var(--ci-line)!important;border-radius:15px!important;box-shadow:0 6px 22px rgba(24,54,39,.04)!important}
+.admin-panel{background:#fff!important}
+.admin-stat{background:linear-gradient(145deg,#fff,#f8faf8)!important}
+.admin-stat strong{color:#174b3b!important}
+.admin-welcome{background:linear-gradient(115deg,#174b3b,#235d49)!important;color:#fff!important}
+.admin-welcome h2,.admin-welcome p,.admin-welcome span{color:#fff!important}
+.admin-table thead th{background:#f0f4f1!important;color:#52675b!important}
+.admin-table tbody tr:hover{background:#f7faf7!important}
+.admin-pill{border-radius:99px!important}
+.admin-secondary{border-radius:9px!important}
+@media(max-width:760px){.admin-topbar{gap:10px!important}.admin-top-actions .admin-status{display:none}.investor-main{padding:16px!important}.investor-main .account-welcome{padding:20px!important}}
+
+/* Investor management: searchable, paginated executive directory */
+.investor-management-toolbar{display:grid;grid-template-columns:minmax(240px,1fr) 160px 210px;gap:12px;align-items:end;margin:18px 0}
+.investor-management-toolbar label{display:grid;gap:6px;color:#607167;font-size:12px;font-weight:700}
+.investor-management-toolbar input,.investor-management-toolbar select{height:42px;border:1px solid #dce6df;border-radius:9px;background:#fff;padding:0 12px;color:#203b30;min-width:0}
+.investor-search{display:flex!important;align-items:center;gap:9px;border:1px solid #dce6df;border-radius:9px;padding:0 12px;background:#fff;color:#829188!important}
+.investor-search input{border:0!important;outline:0!important;box-shadow:none!important;flex:1;padding:0!important}
+.investor-id{color:#829188;font-size:11px}
+.investor-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:15px;color:#65746b;font-size:13px}
+.investor-pagination>div{display:flex;align-items:center;gap:10px}
+.investor-detail-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,31,24,.48);display:grid;place-items:center;padding:20px}
+.investor-detail-dialog{width:min(620px,100%);max-height:85vh;overflow:auto;background:#fff;border:1px solid #dce6df;border-radius:18px;padding:24px;box-shadow:0 25px 90px rgba(8,30,20,.25)}
+.investor-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.investor-detail-grid>div{display:grid;gap:5px;padding:13px;border:1px solid #e6ede8;border-radius:10px;min-width:0}
+.investor-detail-grid small{font-size:11px;color:#7b8b81}.investor-detail-grid b{font-size:13px;overflow-wrap:anywhere;color:#234537}
+@media(max-width:760px){.investor-management-toolbar{grid-template-columns:1fr}.investor-pagination{align-items:flex-start;flex-direction:column}.investor-detail-grid{grid-template-columns:1fr}.investor-detail-dialog{padding:18px}}
+.analytics-period{display:flex;align-items:center;gap:7px;color:#718077;font-size:12px;font-weight:700}.analytics-period select{height:34px;border:1px solid #dce6df;border-radius:8px;background:#fff;color:#254536;padding:0 8px}
+
+/* Final corporate design system and cross-workspace accessibility pass */
+:root{--navy:#174b3b;--navy2:#10382d;--gold:#b79a61;--gold2:#d2bd91;--ink:#1e2b27;--muted:#68766f;--paper:#f6f7f4;--line:#e1e8e2;--crystal-green:#174b3b}
+html{scroll-padding-top:88px}
+body{color:var(--ink);background:#fff}
+.skip-link{position:fixed;left:14px;top:10px;z-index:2000;transform:translateY(-160%);padding:12px 16px;background:#fff;color:#174b3b;border:2px solid #174b3b;border-radius:8px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.skip-link:focus{transform:translateY(0)}
+.hero{background-image:linear-gradient(90deg,rgba(12,42,32,.94) 0%,rgba(17,61,46,.78) 54%,rgba(17,61,46,.28) 100%),url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=3200&q=90')}
+.page-hero{background-image:linear-gradient(90deg,rgba(12,42,32,.94),rgba(17,61,46,.76)),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=2400&q=85')}
+.cta-band{background:linear-gradient(115deg,#10382d,#1b5944)}
+.button-gold{background:#c7ad78;color:#173b30;border-radius:8px}
+.button-gold:hover{background:#d8c49a}
+.button-outline{border-radius:8px}
+.brand{color:#174b3b}
+.main-nav a[aria-current="page"]{color:#174b3b}
+.site-header{border-bottom-color:#e1e8e2}
+.form-grid input,.form-grid select,.form-grid textarea,.portal-form input,.portal-form select,.portal-form textarea{border-radius:8px;min-height:44px}
+.form-grid input,.form-grid select,.form-grid textarea{font-size:14px}
+button,a,input,select,textarea{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(39,111,82,.34);outline-offset:3px}
+button:disabled{cursor:not-allowed;opacity:.62}
+.system-page-title{font-size:clamp(30px,4vw,42px);line-height:1.15;color:#174b3b;margin:14px 0}
+.admin-sidebar nav button{min-height:42px}
+.admin-topbar h1{font-size:clamp(21px,2.2vw,28px)}
+.admin-table th,.admin-table td{line-height:1.5}
+.admin-table td{overflow-wrap:anywhere}
+.admin-table-wrap{max-width:100%;overscroll-behavior-x:contain}
+.investor-detail-dialog:focus{outline:none}
+@media(max-width:760px){
+ .site-header{height:72px}
+ .main-nav{max-height:calc(100dvh - 72px);overflow-y:auto}
+ .hero{min-height:540px;background-position:62% center}
+ .hero-content{padding:64px 0}
+ .hero-note{line-height:1.8}
+ .form-shell{width:100%}
+ .admin-sidebar{position:relative}
+ .admin-sidebar.open nav{max-height:65vh;overflow-y:auto}
+ .admin-sidebar nav button{min-height:44px}
+ .admin-main{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+ .investor-main{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){
+ .container{width:calc(100% - 28px)}
+ .hero h1{font-size:clamp(36px,11vw,44px);letter-spacing:-1.6px}
+ .hero-actions .button{width:100%}
+ .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-stat span{font-size:10px}
+ .admin-stat strong{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+.loading-surface{min-height:180px;display:flex;align-items:center;justify-content:center;gap:13px;color:#63756b;background:#fff;border:1px solid #e1e8e2;border-radius:14px}
+.loading-indicator{width:20px;height:20px;border:2px solid #dce8df;border-top-color:#174b3b;border-radius:50%;animation:crystal-spin .8s linear infinite}
+@keyframes crystal-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.loading-indicator{animation:none;border-top-color:#174b3b}}

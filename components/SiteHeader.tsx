@@ -45,8 +45,8 @@ export default function SiteHeader() {
   }
   return <header className="site-header"><div className="container nav-wrap">
     <Link href="/" className="brand" onClick={() => setOpen(false)}><BrandMark/><span><strong>CRYSTAL</strong><small>INVESTMENTS</small></span></Link>
-    <button className="menu-toggle" aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
-    <nav className={open ? "main-nav is-open" : "main-nav"}>
+    <button className="menu-toggle" type="button" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="public-navigation" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
+    <nav id="public-navigation" className={open ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
       {links.map(l => <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</Link>)}
       {signedIn ? <>
         <Link className="nav-login" href="/investor" onClick={() => setOpen(false)}>Investor's Dash</Link>

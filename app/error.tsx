@@ -1,0 +1,2 @@
+"use client";
+export default function Error({reset}:{error:Error & {digest?:string};reset:()=>void}){return <section className="section section-soft"><div className="container form-shell" role="alert"><div className="eyebrow">Something went wrong</div><h1 className="system-page-title">We couldn’t load this page.</h1><p>Your account and transaction records have not been changed by this display error. Please try again.</p><button className="button button-gold" type="button" onClick={()=>reset()}>Try again</button></div></section>}
