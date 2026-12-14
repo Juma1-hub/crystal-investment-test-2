@@ -57,7 +57,7 @@ export default function InvestorSupportInbox() {
   useEffect(() => {
     let active = true;
     void loadThreads();
-    const timer = window.setInterval(() => { if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); } }, 15000);
+    const timer = window.setInterval(() => { if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); } }, 30000);
     return () => { active = false; window.clearInterval(timer); };
   }, [loadThreads, loadMessages, selectedId]);
 

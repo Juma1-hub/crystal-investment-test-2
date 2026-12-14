@@ -15,8 +15,7 @@ type PlatformMetrics = {
   generated_at?: string;
 };
 
-const formatKes = (value: unknown) => `KES ${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const isMissingRpc = (error: any) => error?.code === "PGRST202" || error?.code === "42883" || /schema cache|function .* does not exist/i.test(String(error?.message || ""));
+const formatKes = (value: unknown) => value == null ? "—" : `KES ${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function AdminAnalyticsDashboard() {
   const [metrics, setMetrics] = useState<PlatformMetrics | null>(null);
@@ -38,7 +37,7 @@ export default function AdminAnalyticsDashboard() {
     ]);
     if (platform.error) {
       setMetrics(null);
-      setPlatformError("");
+      setPlatformError("Failed");
     } else {
       const value = Array.isArray(platform.data) ? platform.data[0] : platform.data;
       setMetrics((value || {}) as PlatformMetrics);
@@ -46,10 +45,10 @@ export default function AdminAnalyticsDashboard() {
     }
     if (financial.error) {
       setSummary([]); setHistory([]);
-      setFinancialError("");
+      setFinancialError("Failed");
     } else {
       setSummary((financial.data || []) as any[]);
-      if (daily.error) { setHistory([]); setFinancialError(`Daily transaction history unavailable: ${daily.error.message}`); }
+      if (daily.error) { setHistory([]); setFinancialError("Failed"); }
       else { setHistory((daily.data || []) as any[]); setFinancialError(""); }
     }
     setUpdatedAt(new Date().toLocaleTimeString());
@@ -85,7 +84,7 @@ export default function AdminAnalyticsDashboard() {
 
   return <div className="admin-analytics-dashboard">
     <section className="admin-panel"><div className="admin-panel-head"><div><h3>Platform analytics</h3><p>Website traffic, investor activity, transactions and the consolidated KES platform balance.</p></div><div className="admin-analytics-refresh"><span>{updatedAt ? `Updated ${updatedAt}` : "Waiting for data"}</span><button className="admin-secondary" type="button" onClick={() => { setLoading(true); void load(); }} disabled={loading}>Refresh</button></div></div>
-      {platformError && <p className="admin-help" role="status">{platformError}</p>}
+      {platformError && <p className="action-result failed" role="status">{platformError}</p>}
       <div className="admin-stat-grid">{cards.map(card => <article className="admin-stat" key={card.label}><span>{card.label}</span><strong>{loading && !card.ready ? "Loading…" : card.value}</strong></article>)}</div>
       {metrics?.total_investor_account_value_kes != null && <div className="admin-metric-row"><span>Total investor account value (including recorded earnings)</span><b>{formatKes(metrics.total_investor_account_value_kes)}</b></div>}
       {metrics?.net_ledger_cash_kes != null && <div className="admin-metric-row"><span>Net ledger cash balance</span><b>{formatKes(metrics.net_ledger_cash_kes)}</b></div>}
@@ -93,12 +92,12 @@ export default function AdminAnalyticsDashboard() {
     </section>
 
     <section className="admin-panel"><div className="admin-panel-head"><div><h3>Financial analytics</h3><p>Ledger-posted deposits and withdrawals are distinct from pending requests.</p></div></div>
-      {financialError && <p className="admin-help" role="status">{financialError}</p>}
+      {financialError && <p className="action-result failed" role="status">{financialError}</p>}
       {!financialError && summary.length === 0 ? <div className="admin-empty">No financial analytics rows are available yet.</div> : summary.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Currency</th><th>Posted deposits</th><th>Posted withdrawals</th><th>Pending deposits</th><th>Pending withdrawals</th></tr></thead><tbody>{summary.map(row => <tr key={row.currency}><td>{row.currency}</td><td>{Number(row.approved_deposits || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td><td>{Number(row.approved_withdrawals || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td><td>{Number(row.pending_deposits || 0)}</td><td>{Number(row.pending_withdrawals || 0)}</td></tr>)}</tbody></table></div>}
     </section>
 
     <section className="admin-panel"><div className="admin-panel-head"><div><h3>Daily transaction history</h3><p>Verified ledger transaction counts and values by Kenya-local date.</p></div><label className="admin-period-filter">Period<select value={period} onChange={e => setPeriod(Number(e.target.value))}><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option></select></label></div>
-      {financialError ? <div className="admin-empty">Daily history will appear when the secure financial analytics functions are installed.</div> : history.length === 0 ? <div className="admin-empty">No posted transaction history is available for this period.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Currency</th><th>Transactions</th><th>Deposit total</th><th>Withdrawal total</th></tr></thead><tbody>{history.map((row, index) => <tr key={`${row.transaction_date}-${row.currency}-${index}`}><td>{new Date(`${String(row.transaction_date).slice(0, 10)}T00:00:00`).toLocaleDateString()}</td><td>{row.currency}</td><td>{Number(row.transaction_count || 0)}</td><td>{formatKes(row.deposit_total).replace("KES", row.currency)}</td><td>{formatKes(row.withdrawal_total).replace("KES", row.currency)}</td></tr>)}</tbody></table></div>}
+      {financialError ? <div className="admin-empty">Failed</div> : history.length === 0 ? <div className="admin-empty">No posted transaction history is available for this period.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Currency</th><th>Transactions</th><th>Deposit total</th><th>Withdrawal total</th></tr></thead><tbody>{history.map((row, index) => <tr key={`${row.transaction_date}-${row.currency}-${index}`}><td>{new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", year: "numeric", month: "short", day: "numeric" }).format(new Date(`${String(row.transaction_date).slice(0, 10)}T00:00:00Z`))}</td><td>{row.currency}</td><td>{Number(row.transaction_count || 0)}</td><td>{formatKes(row.deposit_total).replace("KES", row.currency)}</td><td>{formatKes(row.withdrawal_total).replace("KES", row.currency)}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }

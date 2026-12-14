@@ -19,14 +19,7 @@ export default function AdminPlatformSnapshot() {
     void load();
     const db = getSupabaseBrowserClient();
     const timer = window.setInterval(() => { if (active) void load(); }, 30000);
-    const channel = db?.channel("supa-admin-platform-snapshot")
-      .on("postgres_changes", { event: "*", schema: "public", table: "investor_ledger_entries" }, () => { if (active) void load(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "deposit_requests" }, () => { if (active) void load(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "withdrawal_requests" }, () => { if (active) void load(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "investor_profiles" }, () => { if (active) void load(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "crystal_site_traffic_events" }, () => { if (active) void load(); })
-      .subscribe();
-    return () => { active = false; window.clearInterval(timer); if (db && channel) void db.removeChannel(channel); };
+    return () => { active = false; window.clearInterval(timer); };
   }, [load]);
   const cards = [
     ["Total platform balance", data?.total_platform_balance_kes == null ? "—" : `KES ${Number(data.total_platform_balance_kes).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`],

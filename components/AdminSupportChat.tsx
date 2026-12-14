@@ -18,10 +18,7 @@ export function AdminSupportUnreadBadge() {
     };
     void refresh();
     const timer = window.setInterval(() => void refresh(), 30000);
-    const channel = db.channel("admin-support-unread-count")
-      .on("postgres_changes", { event: "*", schema: "public", table: "crystal_support_thread_messages" }, () => void refresh())
-      .subscribe();
-    return () => { active = false; window.clearInterval(timer); void db.removeChannel(channel); };
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
   if (!count) return null;
   return <span className="support-unread-badge" aria-label={`${count} unread investor messages`}>{count > 99 ? "99+" : count}</span>;
@@ -46,7 +43,7 @@ export default function AdminSupportChat() {
     if (userData.user) setUserId(userData.user.id);
     if (error) {
       setServiceReady(false);
-      setNotice("Two-way support chat is awaiting its secure database tables, RPCs and RLS policies. The existing enquiry inbox remains available below.");
+      setNotice("Failed");
     } else {
       setServiceReady(true); setThreads((data || []) as Thread[]); setNotice("");
     }
@@ -57,10 +54,10 @@ export default function AdminSupportChat() {
     const db = getSupabaseBrowserClient();
     if (!db || !threadId) return;
     const { data, error } = await db.rpc("admin_list_support_thread_messages", { p_thread_id: threadId });
-    if (error) { setNotice("The selected support conversation could not be loaded."); return; }
+    if (error) { setNotice("Failed"); return; }
     setMessages((data || []) as Message[]);
     const { error: readError } = await db.rpc("admin_mark_support_thread_read", { p_thread_id: threadId });
-    if (readError) setNotice("Conversation loaded, but the read receipt could not be saved.");
+    if (readError) setNotice("Failed");
     await loadThreads();
   }, [loadThreads]);
 
@@ -69,7 +66,7 @@ export default function AdminSupportChat() {
     void loadThreads();
     const timer = window.setInterval(() => {
       if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); }
-    }, 15000);
+    }, 30000);
     return () => { active = false; window.clearInterval(timer); };
   }, [loadThreads, loadMessages, selectedId]);
 
