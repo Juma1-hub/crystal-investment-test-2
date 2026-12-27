@@ -1,7 +1,7 @@
 -- CRYSTAL INVESTMENTS — repair stale administrator helpers and restrict admin conversations.
 -- Forward-only, idempotent security correction. No financial records are modified.
--- Apply only after the canonical crystal_admin_memberships schema and
--- crystal_admin_has_permission(text) have been installed and verified.
+-- Apply only after migration 202611240001 has completed successfully. That baseline
+-- removes broad legacy financial policies and installs the module-permission policies.
 
 begin;
 
@@ -30,7 +30,37 @@ begin
   ) then
     raise exception 'Canonical administrator membership columns are missing; security correction stopped';
   end if;
-end $$;
+
+  -- Fail closed if the permission-based security baseline has not been applied.
+  if exists (
+    select 1 from pg_policies
+    where schemaname='public'
+      and (
+        (tablename='deposit_requests' and policyname in ('Admins read all deposit requests','Admins review deposit requests'))
+        or (tablename='withdrawal_requests' and policyname in ('Admins read all withdrawal requests','Admins review withdrawal requests'))
+        or (tablename='investment_allocations' and policyname='Admins manage allocations')
+        or (tablename='investor_ledger_entries' and policyname in ('Admins insert ledger entries','Admins read all ledger entries'))
+      )
+  ) then
+    raise exception 'Apply and verify migration 202611240001 before this correction; broad legacy financial policies remain';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='deposit_requests'
+      and policyname='Admins with deposit permission read deposit requests'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='withdrawal_requests'
+      and policyname='Admins with withdrawal permission read withdrawal requests'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='investment_allocations'
+      and policyname='Admins with portfolio permission read allocations'
+  ) then
+    raise exception 'Permission-based financial policies are missing; security correction stopped';
+  end if;
+end $;
 
 -- The legacy helpers were still reading the retired admin_memberships table.
 -- Use crystal_admin_memberships as the sole source of administrator roles.
