@@ -41,7 +41,7 @@ Send header `x-cron-secret: <your-secret>`. The function calls the service-role-
 
 ## Deployment status — 27 December 2026
 
-- The isolated test project `ecujdvkpgzefdhvknwrx` has the database migrations and private KYC bucket installed, but no Edge Functions or daily accrual scheduler have been deployed yet.
+- The isolated test project `ecujdvkpgzefdhvknwrx` has the database migrations and private KYC bucket installed. `mpesa-stk-push`, `mpesa-callback` and `crystal-daily-accrual` are deployed there; required secrets and the exact `APP_ORIGIN` are not configured yet, and no daily accrual scheduler exists.
 - Production Edge Functions, secrets, Storage and database configuration remain untouched.
 - Deploy and sandbox-test functions only in the isolated test project first. Use test provider credentials; do not configure production payment secrets before legal/provider approvals.
 
