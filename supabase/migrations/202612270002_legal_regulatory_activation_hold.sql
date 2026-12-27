@@ -37,7 +37,7 @@ set config_value=coalesce(config_value,'{}'::jsonb) || jsonb_build_object('finan
 where config_key='platform_settings';
 
 update public.crystal_transaction_processing_settings
-set automatic_enabled=false,manual_enabled=true,updated_at=now();
+set automatic_enabled=(category='allocations'),manual_enabled=true,updated_at=now();
 
 insert into public.crystal_admin_audit_log(actor_id,action,target_type,target_id,details)
 select null,'investment_division_deactivated_pending_legal_review','investment_opportunity',o.id::text,
