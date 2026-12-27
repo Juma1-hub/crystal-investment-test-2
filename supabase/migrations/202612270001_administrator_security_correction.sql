@@ -60,7 +60,7 @@ begin
   ) then
     raise exception 'Permission-based financial policies are missing; security correction stopped';
   end if;
-end $;
+end $$;
 
 -- The legacy helpers were still reading the retired admin_memberships table.
 -- Use crystal_admin_memberships as the sole source of administrator roles.
