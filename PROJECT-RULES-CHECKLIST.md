@@ -25,7 +25,7 @@
 - [x] Distribution approval is separated from payout confirmation.
 - [x] Payout confirmation is idempotent and writes ledger/audit records in the same transaction.
 - [x] No financial records are changed outside a reviewed migration/rebuild plan. The user has authorised disposable application test data to be discarded for a clean rebuild, but Supabase-managed Auth, Storage and platform infrastructure are not implicitly included.
-- [x] The full 21-migration chain has been applied to the isolated `CRYSTAL INVESTMENTS - TEST` project (`ecujdvkpgzefdhvknwrx`); all 38 public tables have RLS enabled. Production remains untouched and has zero recorded migrations.
+- [x] The full 22-migration chain has been applied to the isolated `CRYSTAL INVESTMENTS - TEST` project (`ecujdvkpgzefdhvknwrx`); all 38 public tables have RLS enabled. Production remains untouched and has zero recorded migrations.
 - [x] The connected Supabase project returned zero rows across its 24 public tables in the 27 December 2026 read-only inspection. Older notes about a KES 7 trillion deposit and KES 7 withdrawal are historical and must not be assumed to exist in this project.
 - [x] Daraja STK Push initiation and callback verification Edge Function source is included; callback verification does not automatically approve or credit deposits.
 - [ ] Daraja credentials, public callback URL and Edge Function deployment still need to be configured and sandbox-tested.
