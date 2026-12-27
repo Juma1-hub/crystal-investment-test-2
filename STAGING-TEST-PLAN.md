@@ -1,6 +1,6 @@
 # CRYSTAL INVESTMENTS — controlled staging test plan
 
-Run these tests only on a protected Vercel Preview deployment connected to a restored staging/clone database. Do not use real investor money or alter the live database during this test pass.
+Run these tests only on a protected Vercel Preview deployment connected to the isolated Supabase test project `CRYSTAL INVESTMENTS - TEST` (`ecujdvkpgzefdhvknwrx`). Its 21-migration baseline is already installed. Do not use real investor money or alter the Production database during this test pass.
 
 ## A. Access and security
 
@@ -23,8 +23,9 @@ Run these tests only on a protected Vercel Preview deployment connected to a res
 
 ## C. Divisions and deposit approval
 
-1. Apply migrations 202611240001, 202611250001, 202611250002, 202611290001, 202611300001 and 202612270001 to the separate staging project in timestamp order. Run each matching verification SQL. Confirm the administrator correction refuses to run if the permission-based security baseline is absent.
-2. Confirm exactly eight canonical divisions are Active, KES-only, and each has a terms version and non-empty risk disclosure.
+1. Confirm the test project's migration history contains all 21 migrations; do not reapply them. Run the matching read-only verification SQL and confirm the administrator correction's prerequisite guard is satisfied.
+2. Confirm exactly eight canonical divisions exist, all are `Draft`, KES-only, and retain the `REVIEW_REQUIRED:` marker. Confirm `financial_operations_enabled=false` and both public division RPCs return zero rows.
+3. Before testing a deposit-approval scenario, create a dedicated test Supa Admin with AAL2 and use only test data. If activation logic must be exercised, use explicitly simulated test disclosures in this isolated project only, then return the divisions to Draft. Never copy test activation to Production.
 3. Submit a new KES 800.00 bank-transfer/manual-reference deposit from a staging investor using a unique client request ID.
 4. Confirm the request appears in the admin Deposit approvals queue and is not credited before approval.
 5. As an authorised admin with AAL2, approve it with a meaningful review note.
