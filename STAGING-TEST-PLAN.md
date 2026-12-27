@@ -23,7 +23,7 @@ Run these tests only on a protected Vercel Preview deployment connected to a res
 
 ## C. Divisions and deposit approval
 
-1. Apply migrations 24, 25 and 26 to the staging clone in order, then run all matching verification SQL.
+1. Apply migrations 202611240001, 202611250001, 202611250002, 202611290001, 202611300001 and 202612270001 to the separate staging project in timestamp order. Run each matching verification SQL. Confirm the administrator correction refuses to run if the permission-based security baseline is absent.
 2. Confirm exactly eight canonical divisions are Active, KES-only, and each has a terms version and non-empty risk disclosure.
 3. Submit a new KES 800.00 bank-transfer/manual-reference deposit from a staging investor using a unique client request ID.
 4. Confirm the request appears in the admin Deposit approvals queue and is not credited before approval.
