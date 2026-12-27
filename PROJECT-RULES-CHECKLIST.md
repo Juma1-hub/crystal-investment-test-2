@@ -57,7 +57,8 @@
 - [x] M-Pesa STK Push fails closed if the exact `APP_ORIGIN` is not configured or the request origin does not match.
 - [x] Added regression checks for the administrator and M-Pesa security rules.
 - [x] Database migrations were applied only to the isolated test project. Production received no database writes or migration deployments.
-- [ ] Edge Functions have not been deployed or sandbox-tested.
+- [x] `mpesa-stk-push`, `mpesa-callback` and `crystal-daily-accrual` are deployed to the isolated test project only.
+- [ ] Test-project provider/cron secrets and exact `APP_ORIGIN` still need to be configured; no sandbox callback or daily accrual run has been verified.
 - [ ] Vercel has not yet reported a successful build for the repair branch.
 - [x] A separate Supabase test project has been created and is the only database used for migration testing.
 - [x] Test database has no investor profiles, deposit/withdrawal requests, allocations, accruals, ledger entries, earnings, referral commissions, admin memberships or interest-rate history.
