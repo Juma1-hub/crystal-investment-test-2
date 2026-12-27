@@ -33,7 +33,7 @@ Deploy:
 supabase functions deploy crystal-daily-accrual --no-verify-jwt
 ```
 
-Set a long, random `CRON_SECRET` as a Supabase Edge Function secret. Schedule a POST request once daily at 21:05 UTC (00:05 in Kenya) to:
+Set a long, random `CRON_SECRET` as a Supabase Edge Function secret. Schedule a POST request once daily at 22:05 UTC (01:05 in Kenya) to:
 
 `https://<project-ref>.supabase.co/functions/v1/crystal-daily-accrual`
 
