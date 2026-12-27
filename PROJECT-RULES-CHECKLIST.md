@@ -11,7 +11,7 @@
 - [x] Referral calculation restricted to verified interest earnings only.
 - [x] Annual rate save is effective at the exact server save timestamp; daily accrual function supports intraday rate splits and Kenya-local completed days.
 - [x] Investor dashboard displays latest recorded daily income and cumulative recorded daily income.
-- [x] Eight agreed investment divisions are activated for the unpublished test site, KES-only; final project-specific disclosures are required before public launch.
+- [x] Eight agreed investment divisions are seeded as Draft, KES-only, with `REVIEW_REQUIRED:` disclosures; activation and public visibility remain blocked pending legal/regulatory approval.
 - [x] Admin opportunity status changes use a permission-checked, MFA-protected, audited RPC.
 - [x] Clear view controls for admin activity, audit, inbox and conversations affect only frontend display; they do not delete database records.
 - [x] Manual deposit approval atomically creates one ledger credit and eight equal division allocations.
@@ -25,7 +25,7 @@
 - [x] Distribution approval is separated from payout confirmation.
 - [x] Payout confirmation is idempotent and writes ledger/audit records in the same transaction.
 - [x] No financial records are changed outside a reviewed migration/rebuild plan. The user has authorised disposable application test data to be discarded for a clean rebuild, but Supabase-managed Auth, Storage and platform infrastructure are not implicitly included.
-- [ ] Live database migration has not been applied.
+- [x] The full 21-migration chain has been applied to the isolated `CRYSTAL INVESTMENTS - TEST` project (`ecujdvkpgzefdhvknwrx`); all 38 public tables have RLS enabled. Production remains untouched and has zero recorded migrations.
 - [x] The connected Supabase project returned zero rows across its 24 public tables in the 27 December 2026 read-only inspection. Older notes about a KES 7 trillion deposit and KES 7 withdrawal are historical and must not be assumed to exist in this project.
 - [x] Daraja STK Push initiation and callback verification Edge Function source is included; callback verification does not automatically approve or credit deposits.
 - [ ] Daraja credentials, public callback URL and Edge Function deployment still need to be configured and sandbox-tested.
@@ -56,7 +56,10 @@
 - [x] M-Pesa callback success now requires the Daraja query transaction ResultCode to match the callback result and verifies checkout/merchant references, amount, phone, KES currency and pending request state.
 - [x] M-Pesa STK Push fails closed if the exact `APP_ORIGIN` is not configured or the request origin does not match.
 - [x] Added regression checks for the administrator and M-Pesa security rules.
-- [ ] Supabase database migrations have not been applied; no database writes were made during this repair pass.
+- [x] Database migrations were applied only to the isolated test project. Production received no database writes or migration deployments.
 - [ ] Edge Functions have not been deployed or sandbox-tested.
 - [ ] Vercel has not yet reported a successful build for the repair branch.
-- [ ] A separate test Supabase project must be connected or a temporary branch explicitly approved before database migration testing.
+- [x] A separate Supabase test project has been created and is the only database used for migration testing.
+- [x] Test database has no investor profiles, deposit/withdrawal requests, allocations, accruals, ledger entries, earnings, referral commissions, admin memberships or interest-rate history.
+- [x] Financial operations are disabled; external payment automation is disabled; mandatory automatic allocation remains enabled for the future authorised approval workflow.
+- [x] Private KYC Storage bucket exists on the test project; Production Storage remains unchanged.
