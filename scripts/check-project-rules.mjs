@@ -92,7 +92,7 @@ const checks = [
   ['Legacy admin role helpers use the canonical membership table', administratorSecurityMigration.includes('from public.crystal_admin_memberships') && administratorSecurityMigration.includes("m.role='Supa Admin'")],
   ['Admin conversation access checks the explicit module permission', administratorSecurityMigration.includes("using (public.crystal_admin_has_permission('admin_conversations'))")],
   ['Internal RLS event trigger is not executable by browser roles', /revoke all on function public\.rls_auto_enable\(\) from public, anon, authenticated/i.test(administratorSecurityMigration)],
-  ['M-Pesa success is confirmed using Daraja query ResultCode', mpesaCallback.includes('queryResultCode === "0"') && mpesaCallback.includes('callbackOutcomeMatchesQuery')],
+  ['M-Pesa success is confirmed using Daraja query ResultCode and a pending KES request', mpesaCallback.includes('queryResultCode === "0"') && mpesaCallback.includes('callbackOutcomeMatchesQuery') && mpesaCallback.includes('deposit.currency === "KES"') && mpesaCallback.includes('requestStillReviewable')],
   ['M-Pesa STK endpoint fails closed without an exact allowed origin', mpesaStkPush.includes('if (!allowedOrigin)') && mpesaStkPush.includes('if (!origin || origin !== allowedOrigin)')],
 ];
 let failed = 0;
