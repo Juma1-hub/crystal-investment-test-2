@@ -12,7 +12,7 @@ The source includes manual deposit approval with idempotent eight-division alloc
 - A previously approved deposit can be reconciled separately by the active Supa Admin with AAL2 and a detailed note. The reconciliation checks existing ledger/allocation records and is idempotent; it does not rewrite the original request approval fields or run automatically.
 - Withdrawals are approved as reservations, then marked paid only by a separate manually verified payout action. Cancellation releases an unpaid reservation without posting a debit.
 - Automatic internal allocation across the eight divisions is mandatory. External automatic deposits/withdrawals remain disabled until a trusted provider adapter is deployed and recently verified; manual review remains enabled.
-- Apply incremental migrations 24, 25 and 26 in order on a staging clone. Migration 26 adds the approved-deposit reconciliation action and provider-readiness gate.
+- Apply the incremental security/financial/support migrations in timestamp order on a separate staging project: 202611240001, 202611250001, 202611250002, 202611290001, 202611300001, then 202612270001. The final migration is a follow-on administrator security correction and must fail closed unless the permission-based security baseline is already installed. Do not infer that any migration is already applied from the presence of tables; the connected database currently has no recorded migration history.
 
 ## Main application
 
@@ -49,6 +49,6 @@ The source includes manual deposit approval with idempotent eight-division alloc
 - KYC documents use a private Supabase Storage bucket; reviewers receive short-lived signed links.
 - Team and branch records use MFA-protected RPCs and soft deactivation.
 - Manual financial actions require administrator permissions and MFA; withdrawal payout is not marked paid until independently verified.
-- The previously approved KES 7 trillion deposit and KES 7 withdrawal remain preserved; neither is silently adjusted.
+- The connected Supabase project was read-only inspected on 27 December 2026: its 24 public tables had RLS enabled and returned zero rows, with zero recorded migrations. Older notes about a KES 7 trillion deposit and KES 7 withdrawal are historical and must not be assumed to exist in this project; verify the exact target project and any backup before a rebuild.
 
-See `PROJECT-RULES-CHECKLIST.md` for the project decision checklist and outstanding blockers.
+See `LIVE-DATABASE-DEPLOYMENT.md` for the current read-only database findings, migration compatibility notes and safe rebuild workflow. See `PROJECT-RULES-CHECKLIST.md` for the project decision checklist and outstanding blockers.
