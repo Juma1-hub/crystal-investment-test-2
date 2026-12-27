@@ -23,6 +23,7 @@ const legalHoldMigration = fs.readFileSync(path.join(root, 'supabase/migrations/
 const publicVisibilityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612270003_public_opportunity_visibility_guard.sql'), 'utf8');
 const profilePrivilegeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612270004_investor_profile_privilege_hardening.sql'), 'utf8');
 const allocationCompatibilityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/2026111100035_legacy_allocation_schema_compatibility.sql'), 'utf8');
+const readPolicyMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612270006_consolidate_read_policies.sql'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
 const migrationFiles = fs.readdirSync(path.join(root, 'supabase/migrations')).filter(name => name.endsWith('.sql'));
@@ -102,6 +103,7 @@ const checks = [
   ['Investor profile grants prohibit direct insert, delete and truncate', profilePrivilegeMigration.includes('revoke all on public.investor_profiles from anon,authenticated') && profilePrivilegeMigration.includes('grant select on public.investor_profiles to authenticated')],
   ['Legacy allocation migrations receive synchronized compatibility columns', allocationCompatibilityMigration.includes('crystal_sync_allocation_compat_columns') && allocationCompatibilityMigration.includes('contribution_amount')],
   ['Legal hold preserves required automatic equal allocations only', legalHoldMigration.includes("set automatic_enabled=(category='allocations')") && legalHoldMigration.includes('manual_enabled=true')],
+  ['Investor/admin read policies are consolidated without broadening access', readPolicyMigration.includes('Investors and permitted admins read') && readPolicyMigration.includes('crystal_admin_has_permission')],
 ];
 let failed = 0;
 for (const [label, ok] of checks) {
