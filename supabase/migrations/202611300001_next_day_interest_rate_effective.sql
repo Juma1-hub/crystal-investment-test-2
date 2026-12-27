@@ -18,7 +18,7 @@ end $$;
 create or replace function public.admin_set_global_interest_rate(
   p_annual_rate numeric,
   p_day_count_basis integer,
-  p_effective_at timestamptz
+  p_effective_at timestamptz default now()
 ) returns uuid
 language plpgsql
 security definer
