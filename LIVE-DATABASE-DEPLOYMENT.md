@@ -70,7 +70,7 @@ The repository migration chain is not recorded in Supabase migration history. Do
 - All eight canonical divisions are `Draft` and retain `REVIEW_REQUIRED:` disclosures; both public investment-division RPCs currently return zero rows.
 - `financial_operations_enabled=false`; external payment automation is disabled. The required automatic allocation mode is retained for the future authorised deposit-approval workflow.
 - Investor profiles, deposits, withdrawals, allocations, accruals, ledger entries, earnings, referral commissions, admin memberships and interest-rate history contain zero rows.
-- No Auth test users, Edge Functions or daily accrual cron jobs have been created/deployed yet. End-to-end auth, payment and accrual tests remain outstanding.
+- No Auth test users or daily accrual cron jobs have been created. Three Edge Functions (`mpesa-stk-push`, `mpesa-callback`, `crystal-daily-accrual`) are deployed to the test project, but provider/cron secrets and exact `APP_ORIGIN` are not configured, so sandbox and accrual execution tests remain outstanding.
 - Production was not modified.
 
 ## Required database rebuild workflow
@@ -114,7 +114,7 @@ No bank payout adapter is included. An approved withdrawal remains reserved and 
 
 - No recorded Supabase migration history; a reconciled baseline is required.
 - A separate test project now exists and contains the 21-migration test baseline. It is not yet end-to-end accepted because Auth/MFA, Edge Functions, provider callbacks and scheduled accrual have not been tested.
-- No Edge Functions are deployed.
+- Test Edge Functions are deployed, but their required secrets and exact allowed origin are not configured; Production functions remain untouched.
 - The private `investor-documents` bucket is configured on the test project; Production Storage remains unchanged.
 - No daily accrual scheduler is configured.
 - Production's legacy admin helpers/policies and SECURITY DEFINER grants still need the reviewed security baseline and follow-on correction.
