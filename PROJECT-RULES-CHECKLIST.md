@@ -24,9 +24,9 @@
 - [x] Manual and automatic modes are represented independently; manual is always enabled, eight-division allocation is automatic, and external payment automation is provider-gated.
 - [x] Distribution approval is separated from payout confirmation.
 - [x] Payout confirmation is idempotent and writes ledger/audit records in the same transaction.
-- [x] No financial records are deleted, overwritten, reset, or automatically adjusted.
+- [x] No financial records are changed outside a reviewed migration/rebuild plan. The user has authorised disposable application test data to be discarded for a clean rebuild, but Supabase-managed Auth, Storage and platform infrastructure are not implicitly included.
 - [ ] Live database migration has not been applied.
-- [x] Historical KES 7 trillion deposit and KES 7 withdrawal are preserved unchanged; neither is automatically credited/debited or marked paid.
+- [x] The connected Supabase project returned zero rows across its 24 public tables in the 27 December 2026 read-only inspection. Older notes about a KES 7 trillion deposit and KES 7 withdrawal are historical and must not be assumed to exist in this project.
 - [x] Daraja STK Push initiation and callback verification Edge Function source is included; callback verification does not automatically approve or credit deposits.
 - [ ] Daraja credentials, public callback URL and Edge Function deployment still need to be configured and sandbox-tested.
 - [ ] Daily accrual scheduler/cron must be deployed and verified before daily income is considered current.
@@ -45,3 +45,18 @@
 - [x] Admin overview refreshes on database change events where enabled, with a 30-second fallback.
 - [ ] Support-chat tables/RPCs, push subscription storage/delivery, traffic tracking and consolidated platform analytics RPCs are not yet installed in the live database.
 - [ ] No live SQL migration or deployment was performed during this frontend repair pass.
+
+
+## Backend/security repair pass — 27 December 2026
+
+- [x] Saved interest-rate changes use the exact server-side save timestamp; the previous next-day behavior has been corrected on the repair branch.
+- [x] Added read-only verification for immediate rate activation and rate-history timestamps.
+- [x] Added a fail-closed administrator correction migration that points legacy role helpers to `crystal_admin_memberships`, restricts administrator-conversation reads to the explicit permission, and revokes browser-role EXECUTE on the internal RLS event-trigger handler.
+- [x] The administrator correction requires the permission-based financial security baseline to be installed first.
+- [x] M-Pesa callback success now requires the Daraja query transaction ResultCode to match the callback result and verifies checkout/merchant references, amount, phone, KES currency and pending request state.
+- [x] M-Pesa STK Push fails closed if the exact `APP_ORIGIN` is not configured or the request origin does not match.
+- [x] Added regression checks for the administrator and M-Pesa security rules.
+- [ ] Supabase database migrations have not been applied; no database writes were made during this repair pass.
+- [ ] Edge Functions have not been deployed or sandbox-tested.
+- [ ] Vercel has not yet reported a successful build for the repair branch.
+- [ ] A separate test Supabase project must be connected or a temporary branch explicitly approved before database migration testing.
