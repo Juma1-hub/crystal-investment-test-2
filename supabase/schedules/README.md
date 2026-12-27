@@ -10,7 +10,7 @@ The daily earnings function is `supabase/functions/crystal-daily-accrual/index.t
    - `crystal_supabase_url` = the project URL.
    - `crystal_cron_secret` = exactly the same random value used for the Edge Function `CRON_SECRET`.
 4. Confirm `pg_cron` and `pg_net` are available and `cron.timezone` is UTC.
-5. Review `202611250001_schedule_daily_accrual.sql` and run it once in the staging database. It creates one job at 21:05 UTC (00:05 East Africa Time), after the Kenya-local day has closed.
+5. Review `202611250001_schedule_daily_accrual.sql` and run it once in the staging database. It creates one job at 22:05 UTC (01:05 East Africa Time), after the Kenya-local day has closed.
 6. Run `supabase/verification/VERIFY_DAILY_ACCRUAL_SCHEDULE.sql` and inspect `cron.job` and recent `net._http_response` results.
 
 The script does not replace or overwrite an existing job with the same name. Inspect any existing job before changing it. Apply to the live database only after the staging schedule and accrual results are verified and the user approves.
