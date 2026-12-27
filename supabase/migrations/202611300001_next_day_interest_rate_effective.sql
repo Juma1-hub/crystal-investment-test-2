@@ -1,4 +1,5 @@
 -- CRYSTAL INVESTMENTS — make a saved interest-rate change effective immediately.
+-- Legacy filename retained to preserve migration ordering; the effective behavior is immediate.
 -- The database clock is authoritative; client timestamps cannot backdate or accelerate a rate.
 -- Existing rate-history and daily-accrual rows are preserved.
 
