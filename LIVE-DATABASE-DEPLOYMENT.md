@@ -64,7 +64,7 @@ The repository migration chain is not recorded in Supabase migration history. Do
 
 - Project: `CRYSTAL INVESTMENTS - TEST`.
 - Project ID: `ecujdvkpgzefdhvknwrx`; region EU North; status Active/healthy.
-- The full migration chain has been applied and recorded: 21 migrations.
+- The full migration chain has been applied and recorded: 22 migrations.
 - 38 public application tables exist and all 38 have RLS enabled.
 - The private `investor-documents` Storage bucket exists.
 - All eight canonical divisions are `Draft` and retain `REVIEW_REQUIRED:` disclosures; both public investment-division RPCs currently return zero rows.
