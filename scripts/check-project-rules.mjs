@@ -18,6 +18,9 @@ const migration = fs.readFileSync(path.join(root, migrationPath), 'utf8');
 const workflowMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202611250001_complete_financial_review_and_payout_workflows.sql'), 'utf8');
 const financialUi = fs.readFileSync(path.join(root, 'components/AdminFinancialRequests.tsx'), 'utf8');
 const reconciliationMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202611250002_approved_deposit_reconciliation_and_provider_gates.sql'), 'utf8');
+const administratorSecurityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612270001_administrator_security_correction.sql'), 'utf8');
+const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
+const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
 const migrationFiles = fs.readdirSync(path.join(root, 'supabase/migrations')).filter(name => name.endsWith('.sql'));
 const migrationVersions = migrationFiles.map(name => name.split('_', 1)[0]);
 const migrationVersionsUnique = new Set(migrationVersions).size === migrationVersions.length;
@@ -86,6 +89,11 @@ const checks = [
   ['Push notification service worker handles push and click events', fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8').includes('addEventListener("push"') && fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8').includes('addEventListener("notificationclick"')],
   ['Admin notification composer uses a server-side database RPC', fs.readFileSync(path.join(root, 'components/AdminNotificationsManager.tsx'), 'utf8').includes('admin_queue_notifications')],
   ['Analytics dashboard requests traffic, sign-in, sign-up and platform-balance metrics from a secure RPC', fs.readFileSync(path.join(root, 'components/AdminAnalyticsDashboard.tsx'), 'utf8').includes('admin_get_platform_analytics') && fs.readFileSync(path.join(root, 'components/AdminPlatformSnapshot.tsx'), 'utf8').includes('total_platform_balance_kes')],
+  ['Legacy admin role helpers use the canonical membership table', administratorSecurityMigration.includes('from public.crystal_admin_memberships') && administratorSecurityMigration.includes("m.role='Supa Admin'")],
+  ['Admin conversation access checks the explicit module permission', administratorSecurityMigration.includes("using (public.crystal_admin_has_permission('admin_conversations'))")],
+  ['Internal RLS event trigger is not executable by browser roles', /revoke all on function public\.rls_auto_enable\(\) from public, anon, authenticated/i.test(administratorSecurityMigration)],
+  ['M-Pesa success is confirmed using Daraja query ResultCode', mpesaCallback.includes('queryResultCode === "0"') && mpesaCallback.includes('callbackOutcomeMatchesQuery')],
+  ['M-Pesa STK endpoint fails closed without an exact allowed origin', mpesaStkPush.includes('if (!allowedOrigin)') && mpesaStkPush.includes('if (!origin || origin !== allowedOrigin)')],
 ];
 let failed = 0;
 for (const [label, ok] of checks) {
