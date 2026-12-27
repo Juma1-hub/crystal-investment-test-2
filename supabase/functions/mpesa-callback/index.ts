@@ -49,25 +49,35 @@ Deno.serve(async (req) => {
     const query = await queryResponse.json();
     if (!queryResponse.ok || String(query.ResponseCode) !== "0") throw new Error("M-Pesa transaction status could not be verified yet");
 
-    const resultCode = query.ResultCode === undefined || query.ResultCode === null ? null : String(query.ResultCode);
+    // ResponseCode=0 means the query request was accepted; ResultCode is the
+    // provider's actual transaction outcome. Never mark a payment verified
+    // from the unsigned callback ResultCode alone.
+    const callbackResultCode = stk?.ResultCode === undefined || stk?.ResultCode === null ? null : String(stk.ResultCode);
+    const queryResultCode = query.ResultCode === undefined || query.ResultCode === null ? null : String(query.ResultCode);
     const queryCheckoutMatches = String(query.CheckoutRequestID ?? "") === checkoutId;
-    const callbackMerchantMatches = !deposit.provider_merchant_request_id || String(stk?.MerchantRequestID ?? "") === String(deposit.provider_merchant_request_id);
+    const queryMerchantMatches = !deposit.provider_merchant_request_id ||
+      String(query.MerchantRequestID ?? "") === String(deposit.provider_merchant_request_id);
+    const callbackMerchantMatches = !deposit.provider_merchant_request_id ||
+      String(stk?.MerchantRequestID ?? "") === String(deposit.provider_merchant_request_id);
     const metadataItems = Array.isArray(stk?.CallbackMetadata?.Item) ? stk.CallbackMetadata.Item : [];
     const metadata = Object.fromEntries(metadataItems.map((item: any) => [String(item.Name), item.Value]));
     const amount = Number(metadata.Amount ?? 0);
     const receipt = String(metadata.MpesaReceiptNumber ?? "");
     const callbackPhone = normalizePhone(metadata.PhoneNumber);
     const expectedPhone = normalizePhone(deposit.provider_phone || deposit.sender_name);
-    const success = resultCode === "0" && queryCheckoutMatches && callbackMerchantMatches &&
+    const callbackOutcomeMatchesQuery = callbackResultCode !== null && callbackResultCode === queryResultCode;
+    const success = queryResultCode === "0" && callbackOutcomeMatchesQuery &&
+      queryCheckoutMatches && queryMerchantMatches && callbackMerchantMatches &&
       amount === Number(deposit.amount) && receipt.length >= 6 && callbackPhone === expectedPhone;
-    const terminalFailure = resultCode !== null && resultCode !== "0";
+    const terminalFailure = queryResultCode !== null && queryResultCode !== "0" && callbackOutcomeMatchesQuery &&
+      queryCheckoutMatches && queryMerchantMatches && callbackMerchantMatches;
     const status = success ? "verified" : terminalFailure ? "rejected" : "review_required";
-    const providerEventId = `${checkoutId}:${resultCode ?? "pending"}:${receipt || "none"}`;
+    const providerEventId = `${checkoutId}:query-${queryResultCode ?? "pending"}:callback-${callbackResultCode ?? "pending"}:${receipt || "none"}`;
     const safePayload = {
       checkout_request_id: checkoutId,
       merchant_request_id: String(stk?.MerchantRequestID ?? ""),
-      callback_result_code: resultCode,
-      query_result_code: query.ResultCode ?? null,
+      callback_result_code: callbackResultCode,
+      query_result_code: queryResultCode,
       amount: Number.isFinite(amount) ? amount : null,
       receipt: receipt || null,
       phone: callbackPhone || null,
