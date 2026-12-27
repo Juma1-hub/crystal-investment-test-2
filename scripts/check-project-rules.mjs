@@ -19,6 +19,10 @@ const workflowMigration = fs.readFileSync(path.join(root, 'supabase/migrations/2
 const financialUi = fs.readFileSync(path.join(root, 'components/AdminFinancialRequests.tsx'), 'utf8');
 const reconciliationMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202611250002_approved_deposit_reconciliation_and_provider_gates.sql'), 'utf8');
 const administratorSecurityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612270001_administrator_security_correction.sql'), 'utf8');
+const legalHoldMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612270002_legal_regulatory_activation_hold.sql'), 'utf8');
+const publicVisibilityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612270003_public_opportunity_visibility_guard.sql'), 'utf8');
+const profilePrivilegeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612270004_investor_profile_privilege_hardening.sql'), 'utf8');
+const allocationCompatibilityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/2026111100035_legacy_allocation_schema_compatibility.sql'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
 const migrationFiles = fs.readdirSync(path.join(root, 'supabase/migrations')).filter(name => name.endsWith('.sql'));
@@ -59,7 +63,7 @@ const checks = [
   ['Financial analytics use posted ledger totals and flag unposted approvals', migration.includes("l.source_type='Deposit' and l.entry_type='Credit'") && migration.includes('approved_unposted_deposit_count') && migration.includes('approved_unposted_withdrawal_count')],
   ['Manual deposit approvals use an AAL2-protected RPC', workflowMigration.includes('admin_review_financial_request_v2') && financialUi.includes('admin_review_financial_request_v2') && workflowMigration.includes('perform public.crystal_require_admin_mfa()')],
   ['Deposit approval creates eight equal allocations and one ledger credit', workflowMigration.includes('opportunity_id,source_deposit_id') && workflowMigration.includes('v_deposit.amount-(round(v_deposit.amount/8,6)*7)') && workflowMigration.includes("'Deposit',p_request_id,'Credit'")],
-  ['All eight divisions activate for the unpublished test site', workflowMigration.includes("set status='Active'") && workflowMigration.includes('investment_division_activated_for_test')],
+  ['All eight divisions remain Draft pending legal/regulatory approval', workflowMigration.includes("set status='Draft'") && workflowMigration.includes('investment_division_kept_draft_pending_legal_review') && legalHoldMigration.includes("set status='Draft'") && legalHoldMigration.includes("'financial_operations_enabled',false")],
   ['Withdrawal approval reserves balance before payout', workflowMigration.includes("set status='approved',reviewed_by=v_actor") && workflowMigration.includes('admin_confirm_withdrawal_payout_manual')],
   ['Withdrawal payout confirmation requires evidence and posts the ledger debit', workflowMigration.includes('p_provider_reference') && workflowMigration.includes('p_confirmation_note') && workflowMigration.includes("'Withdrawal',p_withdrawal_id,'Debit'")],
   ['Approved unpaid withdrawals can be cancelled without ledger mutation', workflowMigration.includes('admin_cancel_approved_withdrawal') && workflowMigration.includes('cancellation_reason')],
@@ -91,9 +95,13 @@ const checks = [
   ['Analytics dashboard requests traffic, sign-in, sign-up and platform-balance metrics from a secure RPC', fs.readFileSync(path.join(root, 'components/AdminAnalyticsDashboard.tsx'), 'utf8').includes('admin_get_platform_analytics') && fs.readFileSync(path.join(root, 'components/AdminPlatformSnapshot.tsx'), 'utf8').includes('total_platform_balance_kes')],
   ['Legacy admin role helpers use the canonical membership table', administratorSecurityMigration.includes('from public.crystal_admin_memberships') && administratorSecurityMigration.includes("m.role='Supa Admin'")],
   ['Admin conversation access checks the explicit module permission', administratorSecurityMigration.includes("using (public.crystal_admin_has_permission('admin_conversations'))")],
-  ['Internal RLS event trigger is not executable by browser roles', /revoke all on function public\.rls_auto_enable\(\) from public, anon, authenticated/i.test(administratorSecurityMigration)],
+  ['Internal RLS event trigger is conditionally revoked from browser roles', administratorSecurityMigration.includes("execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated'")],
   ['M-Pesa success is confirmed using Daraja query ResultCode and a pending KES request', mpesaCallback.includes('queryResultCode === "0"') && mpesaCallback.includes('callbackOutcomeMatchesQuery') && mpesaCallback.includes('deposit.currency === "KES"') && mpesaCallback.includes('requestStillReviewable')],
   ['M-Pesa STK endpoint fails closed without an exact allowed origin', mpesaStkPush.includes('if (!allowedOrigin)') && mpesaStkPush.includes('if (!origin || origin !== allowedOrigin)')],
+  ['Public investment RPCs expose only approved active divisions', publicVisibilityMigration.includes("o.status='Active'") && publicVisibilityMigration.includes("not like 'REVIEW_REQUIRED:%'")],
+  ['Investor profile grants prohibit direct insert, delete and truncate', profilePrivilegeMigration.includes('revoke all on public.investor_profiles from anon,authenticated') && profilePrivilegeMigration.includes('grant select on public.investor_profiles to authenticated')],
+  ['Legacy allocation migrations receive synchronized compatibility columns', allocationCompatibilityMigration.includes('crystal_sync_allocation_compat_columns') && allocationCompatibilityMigration.includes('contribution_amount')],
+  ['Legal hold preserves required automatic equal allocations only', legalHoldMigration.includes("set automatic_enabled=(category='allocations')") && legalHoldMigration.includes('manual_enabled=true')],
 ];
 let failed = 0;
 for (const [label, ok] of checks) {
