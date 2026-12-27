@@ -651,6 +651,7 @@ revoke all on function public.admin_set_global_interest_rate(numeric,integer,tim
 grant execute on function public.admin_set_global_interest_rate(numeric,integer,timestamptz) to authenticated;
 
 drop policy if exists "Admins read interest rate history" on public.crystal_interest_rate_history;
+drop policy if exists "Supa Admins read interest rate history" on public.crystal_interest_rate_history;
 create policy "Supa Admins read interest rate history" on public.crystal_interest_rate_history
   for select to authenticated using(exists(select 1 from public.crystal_admin_memberships m where m.user_id=(select auth.uid()) and m.role='Supa Admin' and m.is_active=true));
 
