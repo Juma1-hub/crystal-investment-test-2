@@ -9,7 +9,7 @@ The GitHub repair branch `audit/repair-crystal-backend` contains the current pro
 ## Current deployment rules
 
 - CRYSTAL INVESTMENTS remains separate from SUPA AI and TwinLink.
-- The connected Supabase project is the intended CRYSTAL INVESTMENTS backend. Do not assume that an unlinked test project is available; only one Supabase project is currently visible through the connected account.
+- Production remains the intended live CRYSTAL INVESTMENTS backend. A separate isolated test project has now been created in the same Supabase organization: `CRYSTAL INVESTMENTS - TEST`, project ID `ecujdvkpgzefdhvknwrx`, region EU North. All migration writes described below were applied only to this test project.
 - The user has confirmed that current application test data may be discarded for a clean rebuild. This is permission to design a clean application-data rebuild, not permission to drop Supabase-managed Auth, Storage, extension, network, or other platform infrastructure.
 - Do not reset schemas, drop tables, truncate data, delete Auth users, or replace storage configuration until a precise rebuild plan has been reviewed and explicitly approved.
 - Do not apply the legacy initial-install migrations blindly. The connected database already contains a partially populated public schema and has no recorded migration history.
@@ -48,17 +48,30 @@ These are observations from this connected project only. They do not prove that 
 
 ## Migration compatibility findings
 
-A read-only comparison was performed against the repository migrations.
+The repository migrations were compared with the Production schema read-only, then the full chain was executed against the isolated test project. Several compatibility defects were found and corrected on the repair branch before the successful test application.
 
-1. The initial preflight in `202611240001_live_security_and_processing_controls.sql` has its required application tables and named columns present in the connected schema. Its references to several older helper functions later in the file are optional cleanup checks, not preflight blockers.
-2. That security baseline creates the canonical provider-capability and transaction-processing tables, creates the MFA enforcement helper, and seeds the eight canonical investment divisions as Draft.
-3. `202611250001_complete_financial_review_and_payout_workflows.sql` expects the eight divisions to exist before it runs. It can meet that prerequisite only after the preceding security baseline has seeded them.
-4. `202611250002_approved_deposit_reconciliation_and_provider_gates.sql` depends on the provider-control schema and financial workflow introduced by the earlier migrations.
-5. `202611290001_support_analytics_and_notifications.sql` expects both administrator membership tables to exist; this dual-table dependency must be understood before consolidation.
-6. `202611300001_next_day_interest_rate_effective.sql` has been corrected on the repair branch so a saved rate is effective immediately at the server-side save timestamp. The legacy filename is retained to preserve migration ordering.
-7. `202612270001_administrator_security_correction.sql` is a follow-on correction. It deliberately fails closed unless the permission-based financial security policies from migration 24 are already installed.
+1. The original financial foundation created `investment_allocations` with `contribution_amount`, while later legacy RPC migrations expected `amount`, `project_name`, `annual_rate`, `day_count_basis` and `terms_reference`. A new additive compatibility migration `2026111100035_legacy_allocation_schema_compatibility.sql` synchronizes the fields and resolves legacy allocation inserts to one of the eight division records.
+2. `202611130008_integrated_financial_controls.sql` originally collided with an interest-rate policy created by an earlier migration. The repair branch now drops the exact prior policy before recreating it.
+3. `202611240001_live_security_and_processing_controls.sql` no longer attempts to alter the Supabase-managed `storage.objects` table's RLS setting. Supabase owns that table; the migration still creates the private KYC bucket and its object policies. The interest-rate function retains its optional timestamp default for RPC compatibility.
+4. `202611250001_complete_financial_review_and_payout_workflows.sql` now keeps all eight divisions Draft and preserves the `REVIEW_REQUIRED:` disclosure marker. It no longer assumes that the user approved test-site activation. The later legal-hold migration also forces financial operations off and payment automation off.
+5. `202611300001_next_day_interest_rate_effective.sql` has been corrected so a saved rate is effective immediately at the server-side save timestamp. The legacy filename is retained to preserve migration ordering.
+6. `202612270001_administrator_security_correction.sql` fixes its DO block syntax, repoints legacy role helpers to `crystal_admin_memberships`, restricts admin-conversation reads to the explicit permission, and conditionally revokes browser EXECUTE on `rls_auto_enable()` when that legacy function exists.
+7. Follow-on migrations `202612270003` and `202612270004` prevent public RPCs from exposing Draft divisions and revoke unsafe authenticated INSERT/DELETE/TRUNCATE grants on `investor_profiles`. `202612270005` preserves mandatory automatic equal allocations while external payment automation remains disabled.
 
 The repository migration chain is not recorded in Supabase migration history. Do not treat any migration as applied merely because its tables or functions exist. Do not run the entire historical chain from the beginning against the existing schema without a reconciled baseline plan.
+
+## Isolated test project — 27 December 2026
+
+- Project: `CRYSTAL INVESTMENTS - TEST`.
+- Project ID: `ecujdvkpgzefdhvknwrx`; region EU North; status Active/healthy.
+- The full migration chain has been applied and recorded: 21 migrations.
+- 38 public application tables exist and all 38 have RLS enabled.
+- The private `investor-documents` Storage bucket exists.
+- All eight canonical divisions are `Draft` and retain `REVIEW_REQUIRED:` disclosures; both public investment-division RPCs currently return zero rows.
+- `financial_operations_enabled=false`; external payment automation is disabled. The required automatic allocation mode is retained for the future authorised deposit-approval workflow.
+- Investor profiles, deposits, withdrawals, allocations, accruals, ledger entries, earnings, referral commissions, admin memberships and interest-rate history contain zero rows.
+- No Auth test users, Edge Functions or daily accrual cron jobs have been created/deployed yet. End-to-end auth, payment and accrual tests remain outstanding.
+- Production was not modified.
 
 ## Required database rebuild workflow
 
@@ -66,7 +79,7 @@ The repository migration chain is not recorded in Supabase migration history. Do
 2. Produce and review a complete read-only inventory of schemas, tables, columns, constraints, indexes, RLS policies, function definitions/grants, Auth users, Storage buckets/policies, extensions, Vault secrets metadata and scheduled jobs. Never reveal secret values.
 3. Preserve Supabase-managed Auth, Storage and platform infrastructure unless a separate explicit plan authorizes a particular change.
 4. Build a migration baseline that matches the current frontend and the latest approved CRYSTAL business rules. Clearly distinguish application data from Supabase-managed infrastructure.
-5. Test the complete migration sequence on a separate test Supabase project or an explicitly approved temporary database branch. Do not use the production project as the experimental environment.
+5. Test the complete migration sequence on `CRYSTAL INVESTMENTS - TEST` or a fresh isolated staging database. Do not use the Production project as the experimental environment.
 6. Validate the eight-division allocation, KES-only transactions, immediate rate changes, intraday accrual segmentation, referral commission, withdrawal reservations, independent payout confirmation, administrator permissions, MFA, audit records, RLS isolation and idempotency.
 7. Review all SECURITY DEFINER functions, grants and RLS policies. Resolve critical security findings and document intentional public functions such as the public contact enquiry endpoint.
 8. Deploy Edge Functions only after the database schema they depend on is installed and verified. Keep M-Pesa in sandbox until provider credentials and callback tests are approved.
@@ -100,11 +113,11 @@ No bank payout adapter is included. An approved withdrawal remains reserved and 
 ## Current blockers
 
 - No recorded Supabase migration history; a reconciled baseline is required.
-- No separate test project is visible through the current Supabase connection. The temporary branch option was not created because it carries an estimated recurring charge and approval was not received.
+- A separate test project now exists and contains the 21-migration test baseline. It is not yet end-to-end accepted because Auth/MFA, Edge Functions, provider callbacks and scheduled accrual have not been tested.
 - No Edge Functions are deployed.
-- No Storage buckets are configured for private KYC documents.
+- The private `investor-documents` bucket is configured on the test project; Production Storage remains unchanged.
 - No daily accrual scheduler is configured.
-- The current live legacy admin helpers/policies and SECURITY DEFINER grants need the reviewed security baseline and follow-on correction.
+- Production's legacy admin helpers/policies and SECURITY DEFINER grants still need the reviewed security baseline and follow-on correction.
 - The M-Pesa code has not yet been deployed or sandbox-tested.
 - The latest GitHub repair branch has not been merged. Vercel's deployment status remains pending, and no successful production build has been confirmed.
 
