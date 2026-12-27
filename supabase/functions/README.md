@@ -23,7 +23,7 @@ Configure secrets in the Supabase project (never in the browser or repository):
 
 The STK function authenticates the investor's Supabase JWT, creates a pending KES deposit request through the authenticated RPC, and asks Daraja to send a prompt. It never credits an account.
 
-The callback function is public because Safaricom must reach it. It does not trust callback payload alone: it queries Daraja for the CheckoutRequestID, compares the query result with callback metadata and the pending request, then records a provider verification event. It deliberately leaves the deposit pending; the current live financial approval workflow remains paused until the unresolved historical ledger records are reconciled and the complete eight-division workflow is installed. A verified payment is not automatically an approved deposit.
+The callback function is public because Safaricom must reach it. It does not trust callback payload alone: it queries Daraja for the CheckoutRequestID, compares the query result with callback metadata and the pending request, then records a provider verification event. It deliberately leaves the deposit pending; a verified payment is not automatically an approved deposit. The isolated test project has the complete financial workflow installed, but financial operations remain disabled and all eight divisions remain Draft pending legal/regulatory approval. Production has not received these migrations.
 
 ## Daily interest accrual
 
@@ -38,6 +38,12 @@ Set a long, random `CRON_SECRET` as a Supabase Edge Function secret. Schedule a 
 `https://<project-ref>.supabase.co/functions/v1/crystal-daily-accrual`
 
 Send header `x-cron-secret: <your-secret>`. The function calls the service-role-only `crystal_accrue_all_daily_earnings()` RPC for the last completed Kenya-local day. Do not put the service-role key or cron secret in the frontend. Do not call the accrual RPC from an investor page.
+
+## Deployment status — 27 December 2026
+
+- The isolated test project `ecujdvkpgzefdhvknwrx` has the database migrations and private KYC bucket installed, but no Edge Functions or daily accrual scheduler have been deployed yet.
+- Production Edge Functions, secrets, Storage and database configuration remain untouched.
+- Deploy and sandbox-test functions only in the isolated test project first. Use test provider credentials; do not configure production payment secrets before legal/provider approvals.
 
 ## Not included / not activated
 
