@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
       deposit.currency === "KES" && requestStillReviewable &&
       amount === Number(deposit.amount) && receipt.length >= 6 && callbackPhone === expectedPhone;
     const terminalFailure = queryResultCode !== null && queryResultCode !== "0" && callbackOutcomeMatchesQuery &&
-      queryCheckoutMatches && queryMerchantMatches && callbackMerchantMatches;
+      queryCheckoutMatches && queryMerchantMatches && callbackMerchantMatches && requestStillReviewable;
     const status = success ? "verified" : terminalFailure ? "rejected" : "review_required";
     const providerEventId = `${checkoutId}:query-${queryResultCode ?? "pending"}:callback-${callbackResultCode ?? "pending"}:${receipt || "none"}`;
     const safePayload = {
