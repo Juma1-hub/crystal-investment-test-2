@@ -25,7 +25,7 @@ begin
   if not exists(select 1 from cron.job where jobname='crystal-daily-accrual') then
     perform cron.schedule(
       'crystal-daily-accrual',
-      '5 21 * * *',
+      '5 22 * * *',
       $job$
         select net.http_post(
           url := (select rtrim(decrypted_secret,'/') from vault.decrypted_secrets where name='crystal_supabase_url' limit 1)
