@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     if (!checkoutId) return json({ ResultCode: 0, ResultDesc: "Accepted" });
     const db = createClient(serviceUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: deposit, error: findError } = await db.from("deposit_requests")
-      .select("id,investor_id,amount,currency,sender_name,provider_phone,provider_status,provider_checkout_request_id,provider_merchant_request_id")
+      .select("id,investor_id,amount,currency,status,sender_name,provider_phone,provider_status,provider_checkout_request_id,provider_merchant_request_id")
       .eq("provider_checkout_request_id", checkoutId).maybeSingle();
     if (findError || !deposit) return json({ ResultCode: 0, ResultDesc: "Accepted" });
     if (deposit.provider_status === "verified") return json({ ResultCode: 0, ResultDesc: "Already verified" });
@@ -66,8 +66,10 @@ Deno.serve(async (req) => {
     const callbackPhone = normalizePhone(metadata.PhoneNumber);
     const expectedPhone = normalizePhone(deposit.provider_phone || deposit.sender_name);
     const callbackOutcomeMatchesQuery = callbackResultCode !== null && callbackResultCode === queryResultCode;
+    const requestStillReviewable = ["pending","submitted","under review","under_review"].includes(String(deposit.status ?? "").toLowerCase());
     const success = queryResultCode === "0" && callbackOutcomeMatchesQuery &&
       queryCheckoutMatches && queryMerchantMatches && callbackMerchantMatches &&
+      deposit.currency === "KES" && requestStillReviewable &&
       amount === Number(deposit.amount) && receipt.length >= 6 && callbackPhone === expectedPhone;
     const terminalFailure = queryResultCode !== null && queryResultCode !== "0" && callbackOutcomeMatchesQuery &&
       queryCheckoutMatches && queryMerchantMatches && callbackMerchantMatches;
