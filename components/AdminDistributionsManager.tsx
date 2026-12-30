@@ -30,7 +30,7 @@ export default function AdminDistributionsManager() {
     setBusyId(row.id); setMessage("");
     const { error } = await db.rpc("admin_update_distribution_status", { p_distribution_id: row.id, p_status: status });
     setBusyId(null);
-    if (error) setMessage("Failed");
+    if (error) setMessage(`Distribution action could not be completed: ${error.message}`);
     else setMessage("Success");
     await load();
   }
@@ -39,7 +39,7 @@ export default function AdminDistributionsManager() {
     const reference = window.prompt("Enter the payment provider or bank transaction reference after independently confirming successful payment:");
     if (!reference || reference.trim().length < 4) return;
     const note = window.prompt("Describe how you independently verified the payment in the provider statement/portal (minimum 20 characters):");
-    if (!note || note.trim().length < 20) { setMessage("Failed"); return; }
+    if (!note || note.trim().length < 20) { setMessage("Please enter payout verification evidence of at least 20 characters. No change was made."); return; }
     if (!window.confirm("Confirm that the provider shows this payout as successful and the amount matches exactly?")) return;
     const db = getSupabaseBrowserClient(); if (!db) return;
     setBusyId(row.id); setMessage("");
