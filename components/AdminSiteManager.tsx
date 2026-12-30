@@ -32,7 +32,7 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
   }, [mode]);
   async function save(key: "platform_settings" | "website_content", value: SiteSettings | SiteContent) {
     const db = getSupabaseBrowserClient();
-    if (!db) { setSaved("Failed"); return; }
+    if (!db) { setSaved("Supabase connection is unavailable."); return; }
     setBusy(true); setSaved("");
     const safeValue = key === "platform_settings" ? { ...(value as SiteSettings), defaultCurrency: "KES" } : value;
     const { error } = await db.rpc("admin_save_site_configuration", { p_key: key, p_value: safeValue });
