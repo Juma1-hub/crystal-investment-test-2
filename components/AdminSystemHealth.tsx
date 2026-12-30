@@ -9,9 +9,9 @@ export default function AdminSystemHealth() {
   const [loading, setLoading] = useState(true);
   async function load() {
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); setLoading(false); return; }
+    if (!db) { setMessage("Supabase connection is unavailable."); setLoading(false); return; }
     const { data, error } = await db.rpc("admin_get_system_health");
-    if (error) { setMessage("Failed"); setHealth(null); } else { setHealth(data as Health); setMessage(""); }
+    if (error) { setMessage(`System health could not be loaded: ${error.message}`); setHealth(null); } else { setHealth(data as Health); setMessage(""); }
     setLoading(false);
   }
   useEffect(() => { void load(); }, []);
