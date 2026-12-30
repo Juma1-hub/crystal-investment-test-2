@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 const blankBranch = { id: "", name: "", location: "", country: "Kenya", contact_email: "", contact_phone: "", status: "Active" };
 const blankMember = { id: "", full_name: "", role_title: "", email: "", phone: "", branch_id: "", status: "Active" };
@@ -21,7 +22,8 @@ export default function AdminBranchesManager() {
     if (branchResult.error || memberResult.error) { setMessage("Unable to load team and branch records. Check your access and try again."); return; }
     setBranches(branchResult.data || []); setMembers(memberResult.data || []);
   }
-  useEffect(() => { void load(); }, []);
+    useAdminRealtimeRefresh(["crystal_branches","crystal_team_members"], () => { void load(); });
+useEffect(() => { void load(); }, []);
   async function saveBranch(e: React.FormEvent) {
     e.preventDefault(); if (!db) return; setBusy(true);
     const { error } = await db.rpc("admin_save_branch", { p_id: branchForm.id || null, p_name: branchForm.name, p_location: branchForm.location, p_country: branchForm.country, p_email: branchForm.contact_email, p_phone: branchForm.contact_phone, p_status: branchForm.status });
