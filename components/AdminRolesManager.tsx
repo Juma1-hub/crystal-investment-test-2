@@ -77,7 +77,7 @@ useEffect(() => { void load(false); }, []);
     setBusy(true);
     const { error } = await db.rpc("admin_set_membership", { p_email: row.email, p_role: nextRole, p_permissions: row.permissions || {} });
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     setMessage("Success"); await load(false);
   }
   async function removeAccess(row: AdminRow) {
@@ -94,7 +94,7 @@ useEffect(() => { void load(false); }, []);
   async function save() {
     if (!selected) return;
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); return; }
+    if (!db) { setMessage("Supabase connection is unavailable."); return; }
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); return; }
     const payload = Object.fromEntries(permissions.map(p => [p.key, draft[p.key] === true]));
