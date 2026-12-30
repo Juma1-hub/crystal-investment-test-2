@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type RequestRow = {
   id: string; investor_id: string; amount: number; currency: string; status: string;
@@ -26,6 +27,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     else { setRows((data || []) as RequestRow[]); setMessage(""); }
     setLoading(false);
   }, [kind]);
+  useAdminRealtimeRefresh(kind === "deposit" ? ["deposit_requests", "crystal_provider_payment_events"] : ["withdrawal_requests", "investor_ledger_entries"], () => { void load(); });
   useEffect(() => { void load(); }, [load]);
 
   async function review(row: RequestRow, status: "approved" | "rejected") {
