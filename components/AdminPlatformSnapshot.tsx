@@ -5,11 +5,11 @@ import { getSupabaseBrowserClient } from "@/lib/supabase";
 type Snapshot = { total_platform_balance_kes?: number; transactions_today?: number; signups_today?: number; signins_today?: number; site_traffic_today?: number; unique_visitors_today?: number; total_investors?: number; pending_kyc?: number; active_opportunities?: number; allocation_records?: number; pending_deposits?: number; pending_withdrawals?: number };
 export default function AdminPlatformSnapshot() {
   const [data, setData] = useState<Snapshot | null>(null);
-  const [message, setMessage] = useState<"" | "Failed">("");
+  const [message, setMessage] = useState("");
   const load = useCallback(async () => {
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); return; }
-    const { data: result, error } = await db.rpc("admin_get_platform_analytics");
+    if (!db) { setMessage("Administrator platform snapshot is unavailable."); return; }
+    const { data: result, error } = await db.rpc("admin_get_platform_snapshot_v2");
     if (error) { setData(null); setMessage("Failed"); return; }
     const row = Array.isArray(result) ? result[0] : result;
     setData((row || null) as Snapshot | null); setMessage("");
