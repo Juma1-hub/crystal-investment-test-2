@@ -9,7 +9,7 @@ export default function AdminSupportInbox({ isSupaAdmin = false }: { isSupaAdmin
   async function load() {
     const db = getSupabaseBrowserClient(); if (!db) return;
     const { data, error } = await db.from("crystal_support_messages").select("*").is("archived_at", null).order("created_at", { ascending: false });
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Support inbox request failed: ${error.message}`); return; }
     setRows(data || []); setViewCleared(false);
   }
   useEffect(() => { void load(); }, []);
