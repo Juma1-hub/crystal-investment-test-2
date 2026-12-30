@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type AuditRow = { id: string; sequence_number?: number; action: string; administrator_name?: string; administrator_email?: string; administrator_phone?: string; category?: string; affected_record?: string; status?: string; created_at: string };
 export default function AdminAuditReport() {
@@ -20,7 +21,8 @@ export default function AdminAuditReport() {
     if (error) { setRows([]); setStatus(`Audit records could not be loaded: ${error.message}`); return; }
     setRows((data || []) as AuditRow[]); setStatus("");
   }, []);
-  useEffect(() => { void load(); }, [load]);
+    useAdminRealtimeRefresh(["crystal_admin_audit_log"], () => { void load(); });
+useEffect(() => { void load(); }, [load]);
   const categories = useMemo(() => [...new Set(rows.map(r => r.category || "Other"))].sort(), [rows]);
   const filtered = useMemo(() => rows.filter(r => {
     const text = [r.action,r.administrator_name,r.administrator_email,r.administrator_phone,r.category,r.affected_record,r.status].join(" ").toLowerCase();
