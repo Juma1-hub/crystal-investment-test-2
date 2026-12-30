@@ -59,7 +59,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage("Failed"); setBusyId(null); return;
+      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
     }
     const { data, error } = await db.rpc("admin_reconcile_approved_deposit_v2", {
       p_request_id: row.id, p_reconciliation_note: note.trim(),
