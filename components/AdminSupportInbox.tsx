@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 import AdminSupportChat from "./AdminSupportChat";
 export default function AdminSupportInbox({ isSupaAdmin = false }: { isSupaAdmin?: boolean }) {
   const [rows, setRows] = useState<any[]>([]);
@@ -12,7 +13,8 @@ export default function AdminSupportInbox({ isSupaAdmin = false }: { isSupaAdmin
     if (error) { setMessage(`Support inbox request failed: ${error.message}`); return; }
     setRows(data || []); setViewCleared(false);
   }
-  useEffect(() => { void load(); }, []);
+    useAdminRealtimeRefresh(["crystal_support_messages"], () => { void load(); });
+useEffect(() => { void load(); }, []);
   async function update(id: string, status: string) {
     const db = getSupabaseBrowserClient(); if (!db) return;
     const { error } = await db.rpc("admin_update_support_message", { p_message_id: id, p_status: status });
