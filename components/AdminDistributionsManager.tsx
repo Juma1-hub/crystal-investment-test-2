@@ -36,7 +36,7 @@ export default function AdminDistributionsManager() {
   }
 
   async function confirmManualPayment(row: Distribution) {
-    const reference = window.prompt("Enter the M-Pesa/bank provider transaction reference after independently confirming successful payment:");
+    const reference = window.prompt("Enter the payment provider or bank transaction reference after independently confirming successful payment:");
     if (!reference || reference.trim().length < 4) return;
     const note = window.prompt("Describe how you independently verified the payment in the provider statement/portal (minimum 20 characters):");
     if (!note || note.trim().length < 20) { setMessage("Failed"); return; }
