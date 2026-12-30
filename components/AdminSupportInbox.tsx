@@ -18,7 +18,7 @@ useEffect(() => { void load(); }, []);
   async function update(id: string, status: string) {
     const db = getSupabaseBrowserClient(); if (!db) return;
     const { error } = await db.rpc("admin_update_support_message", { p_message_id: id, p_status: status });
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Support request failed: ${error.message}`); return; }
     setMessage("Success"); await load();
   }
   async function archive(id: string) {
