@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type SiteSettings = { contactEmail: string; supportEmail: string; contactPhone: string; supportPhone: string; headquarters: string; physicalAddress: string; defaultCurrency: string; footerTagline: string };
 type SiteContent = { homeEyebrow: string; homeDescription: string; aboutIntro: string; opportunitiesIntro: string };
@@ -17,8 +16,7 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
   const [content, setContent] = useState<SiteContent>(defaultContent);
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
-    useAdminRealtimeRefresh(["crystal_site_configuration"], () => { void load(); });
-useEffect(() => {
+  useEffect(() => {
     let active = true;
     (async () => {
       const db = getSupabaseBrowserClient();
