@@ -49,7 +49,7 @@ useEffect(() => { void load(); }, [load]);
       p_distribution_id: row.id, p_provider_reference: reference.trim(), p_confirmation_note: note.trim(),
     });
     setBusyId(null);
-    if (error) setMessage("Failed");
+    if (error) setMessage(`Payout confirmation could not be saved: ${error.message}`);
     else setMessage("Success");
     await load();
   }
