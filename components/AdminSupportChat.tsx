@@ -43,7 +43,7 @@ export default function AdminSupportChat() {
     if (userData.user) setUserId(userData.user.id);
     if (error) {
       setServiceReady(false);
-      setNotice("Failed");
+      setNotice("The support service is unavailable. Please refresh and check administrator support permissions.");
     } else {
       setServiceReady(true); setThreads((data || []) as Thread[]); setNotice("");
     }
