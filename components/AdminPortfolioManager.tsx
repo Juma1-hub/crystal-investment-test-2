@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 type Investment = { id: string; investor_id: string; investor_email: string; project_name: string; amount: number; currency: string; annual_rate: number; day_count_basis: number; terms_reference: string; status: string; activated_at: string | null; created_at: string };
 const divisions = ["Energy & Petroleum", "Agriculture & Agribusiness", "Real Estate & Infrastructure", "Mining & Minerals", "Shipping & Logistics", "Technology & Innovation", "Global Markets & Securities", "General Investments & Acquisitions"];
 export default function AdminPortfolioManager() {
@@ -12,7 +13,8 @@ export default function AdminPortfolioManager() {
     if (error) { setMessage(`Investment records could not be loaded: ${error.message}`); return; }
     setRows((data || []) as Investment[]);
   }
-  useEffect(() => { void load(); }, []);
+    useAdminRealtimeRefresh(["investment_allocations","investor_ledger_entries"], () => { void load(); });
+useEffect(() => { void load(); }, []);
   return <div className="admin-portfolio-manager">
     <section className="admin-panel"><div className="admin-panel-head"><div><h3>Investment allocation management</h3><p>The allocation pool is fixed to the eight official divisions below. Approved deposits are allocated automatically and equally across the eight active divisions. Principal changes are recorded through the withdrawal workflow.</p></div><button className="admin-secondary" onClick={() => void load()}>Refresh</button></div>
       <div className="admin-example-grid">{divisions.map((name, index) => <article key={name}><span>DIVISION {String(index + 1).padStart(2, "0")}</span><h4>{name}</h4><b>12.5% allocation share</b></article>)}</div>
