@@ -54,7 +54,7 @@ export default function AdminSupportChat() {
     const db = getSupabaseBrowserClient();
     if (!db || !threadId) return;
     const { data, error } = await db.rpc("admin_list_support_thread_messages", { p_thread_id: threadId });
-    if (error) { setNotice("Failed"); return; }
+    if (error) { setNotice(`Support request failed: ${error.message}`); return; }
     setMessages((data || []) as Message[]);
     const { error: readError } = await db.rpc("admin_mark_support_thread_read", { p_thread_id: threadId });
     if (readError) setNotice("Failed");
