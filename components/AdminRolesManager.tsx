@@ -36,11 +36,11 @@ export default function AdminRolesManager() {
   const selected = useMemo(() => rows.find(r => r.user_id === selectedId && r.role === "Junior Admin"), [rows, selectedId]);
   async function load(keepSelection = true) {
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); return; }
+    if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusy(true);
     const { data, error } = await db.rpc("admin_list_memberships");
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     const next = (data || []) as AdminRow[];
     setRows(next);
     const junior = keepSelection ? next.find(r => r.user_id === selectedId && r.role === "Junior Admin" && r.is_active) : undefined;
@@ -64,7 +64,7 @@ export default function AdminRolesManager() {
   }
   async function requireAal2(db: NonNullable<ReturnType<typeof getSupabaseBrowserClient>>) {
     const { data: assurance, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error || assurance?.currentLevel !== "aal2") { setMessage("Failed"); return false; }
+    if (error || assurance?.currentLevel !== "aal2") { setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); return false; }
     return true;
   }
   async function changeRole(row: AdminRow) {
@@ -94,7 +94,7 @@ export default function AdminRolesManager() {
     const db = getSupabaseBrowserClient();
     if (!db) { setMessage("Failed"); return; }
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage("Failed"); return; }
+    if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); return; }
     const payload = Object.fromEntries(permissions.map(p => [p.key, draft[p.key] === true]));
     setBusy(true);
     const { error } = await db.rpc("admin_update_junior_permissions", { p_user_id: selected.user_id, p_permissions: payload });
