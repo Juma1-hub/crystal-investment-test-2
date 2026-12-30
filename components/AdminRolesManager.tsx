@@ -54,17 +54,17 @@ export default function AdminRolesManager() {
     const email = window.prompt("Enter the email address of an existing registered account to appoint as Junior Admin:");
     if (!email?.trim()) return;
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); return; }
+    if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusy(true);
     const { error } = await db.rpc("admin_set_membership", { p_email: email.trim().toLowerCase(), p_role: "Junior Admin", p_permissions: {} });
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     setMessage("Success");
     await load(false);
   }
   async function requireAal2(db: NonNullable<ReturnType<typeof getSupabaseBrowserClient>>) {
     const { data: assurance, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error || assurance?.currentLevel !== "aal2") { setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); return false; }
+    if (error || assurance?.currentLevel !== "aal2") { setMessage(error?.message || "Administrator MFA verification (AAL2) is required."); return false; }
     return true;
   }
   async function changeRole(row: AdminRow) {
