@@ -20,11 +20,11 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
     let active = true;
     (async () => {
       const db = getSupabaseBrowserClient();
-      if (!db) { if (active) setSaved("Failed"); return; }
+      if (!db) { if (active) setSaved("Supabase connection is unavailable."); return; }
       const key = mode === "settings" ? "platform_settings" : "website_content";
       const { data, error } = await db.rpc("admin_get_site_configuration", { p_key: key });
       if (!active) return;
-      if (error) { setSaved("Failed"); return; }
+      if (error) { setSaved(`Configuration could not be loaded: ${error.message}`); return; }
       if (mode === "settings" && data) setSettings({ ...defaultSettings, ...(data as Partial<SiteSettings>), defaultCurrency: "KES" });
       if (mode === "content" && data) setContent({ ...defaultContent, ...(data as Partial<SiteContent>) });
     })();
@@ -37,8 +37,8 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
     const safeValue = key === "platform_settings" ? { ...(value as SiteSettings), defaultCurrency: "KES" } : value;
     const { error } = await db.rpc("admin_save_site_configuration", { p_key: key, p_value: safeValue });
     setBusy(false);
-    if (error) { setSaved("Failed"); return; }
-    setSaved("Success");
+    if (error) { setSaved(`Configuration could not be saved: ${error.message}`); return; }
+    setSaved("Changes saved to the database.");
     window.dispatchEvent(new Event("crystal-site-configuration-change"));
   }
   function submitSettings(e: FormEvent<HTMLFormElement>) { e.preventDefault(); void save("platform_settings", settings); }
