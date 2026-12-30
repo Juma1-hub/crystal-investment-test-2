@@ -41,7 +41,7 @@ useEffect(() => { void load(); }, [load]);
     if (error) { setNotice(`Announcement could not be queued: ${error.message}`); return; }
     const queued = Number((data as any)?.queued_count ?? 0);
     setNotice(`Announcement queued successfully for ${queued} subscribed recipient(s). Delivery is pending the notification worker.`);
-    setTitle(""); setBody(""); await load();
+    setTitle(""); setBody(""); await load(); setNotice(`Announcement queued successfully for ${queued} subscribed recipient(s). Delivery is pending the notification worker.`);
   }
 
   return <section className="admin-panel">
