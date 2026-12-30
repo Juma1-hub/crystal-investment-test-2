@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type Health = { database_time?: string; last_kes_accrual_date?: string | null; pending_deposit_requests?: number; pending_withdrawal_requests?: number; approved_unposted_deposit_count?: number; approved_unposted_withdrawal_count?: number; active_divisions?: number; active_admin_count?: number; legacy_admin_membership_count?: number; kyc_bucket_private?: boolean; deposit_approval_paused?: boolean; withdrawal_payout_paused?: boolean; allocation_mutations_paused?: boolean; mpesa_provider_ready?: boolean; distribution_provider_ready?: boolean; automatic_categories_enabled?: string[]; database_status?: string; edge_function_status?: Record<string,string>; scheduled_job_status?: Record<string,string>; notification_provider_status?: string; payment_provider_status?: string };
 export default function AdminSystemHealth() {
@@ -14,7 +15,8 @@ export default function AdminSystemHealth() {
     if (error) { setMessage(`System health could not be loaded: ${error.message}`); setHealth(null); } else { setHealth(data as Health); setMessage(""); }
     setLoading(false);
   }
-  useEffect(() => { void load(); }, []);
+    useAdminRealtimeRefresh(["deposit_requests","withdrawal_requests","investment_daily_accruals","crystal_provider_capabilities","crystal_transaction_processing_settings"], () => { void load(); });
+useEffect(() => { void load(); }, []);
   if (loading) return <section className="admin-panel"><p>Checking system health…</p></section>;
   if (!health) return <section className="admin-panel"><p className="admin-help">{message || "System health information is unavailable."}</p><button className="admin-secondary" onClick={() => { setLoading(true); void load(); }}>Retry</button></section>;
   const checks = [
