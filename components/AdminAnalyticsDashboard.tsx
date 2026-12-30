@@ -37,7 +37,7 @@ export default function AdminAnalyticsDashboard() {
     ]);
     if (platform.error) {
       setMetrics(null);
-      setPlatformError("Failed");
+      setPlatformError(`Platform analytics could not be loaded: ${platform.error.message}`);
     } else {
       const value = Array.isArray(platform.data) ? platform.data[0] : platform.data;
       setMetrics((value || {}) as PlatformMetrics);
@@ -45,10 +45,10 @@ export default function AdminAnalyticsDashboard() {
     }
     if (financial.error) {
       setSummary([]); setHistory([]);
-      setFinancialError("Failed");
+      setFinancialError(`Financial analytics could not be loaded: ${financial.error.message}`);
     } else {
       setSummary((financial.data || []) as any[]);
-      if (daily.error) { setHistory([]); setFinancialError("Failed"); }
+      if (daily.error) { setHistory([]); setFinancialError(`Daily transaction history could not be loaded: ${daily.error.message}`); }
       else { setHistory((daily.data || []) as any[]); setFinancialError(""); }
     }
     setUpdatedAt(new Date().toLocaleTimeString());
@@ -97,7 +97,7 @@ export default function AdminAnalyticsDashboard() {
     </section>
 
     <section className="admin-panel"><div className="admin-panel-head"><div><h3>Daily transaction history</h3><p>Verified ledger transaction counts and values by Kenya-local date.</p></div><label className="admin-period-filter">Period<select value={period} onChange={e => setPeriod(Number(e.target.value))}><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option></select></label></div>
-      {financialError ? <div className="admin-empty">Failed</div> : history.length === 0 ? <div className="admin-empty">No posted transaction history is available for this period.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Currency</th><th>Transactions</th><th>Deposit total</th><th>Withdrawal total</th></tr></thead><tbody>{history.map((row, index) => <tr key={`${row.transaction_date}-${row.currency}-${index}`}><td>{new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", year: "numeric", month: "short", day: "numeric" }).format(new Date(`${String(row.transaction_date).slice(0, 10)}T00:00:00Z`))}</td><td>{row.currency}</td><td>{Number(row.transaction_count || 0)}</td><td>{formatKes(row.deposit_total).replace("KES", row.currency)}</td><td>{formatKes(row.withdrawal_total).replace("KES", row.currency)}</td></tr>)}</tbody></table></div>}
+      {financialError ? <div className="admin-empty">{financialError}</div> : history.length === 0 ? <div className="admin-empty">No posted transaction history is available for this period.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Currency</th><th>Transactions</th><th>Deposit total</th><th>Withdrawal total</th></tr></thead><tbody>{history.map((row, index) => <tr key={`${row.transaction_date}-${row.currency}-${index}`}><td>{new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", year: "numeric", month: "short", day: "numeric" }).format(new Date(`${String(row.transaction_date).slice(0, 10)}T00:00:00Z`))}</td><td>{row.currency}</td><td>{Number(row.transaction_count || 0)}</td><td>{formatKes(row.deposit_total).replace("KES", row.currency)}</td><td>{formatKes(row.withdrawal_total).replace("KES", row.currency)}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }
