@@ -101,7 +101,7 @@ useEffect(() => { void load(false); }, []);
     setBusy(true);
     const { error } = await db.rpc("admin_update_junior_permissions", { p_user_id: selected.user_id, p_permissions: payload });
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     setMessage("Success");
     await load(false);
     setSelectedId("");
