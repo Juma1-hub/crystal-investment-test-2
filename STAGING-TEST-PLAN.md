@@ -26,8 +26,8 @@ Run these tests only on a protected Vercel Preview deployment connected to the i
 1. Confirm the test project's migration history contains all 26 migrations; do not reapply them. Run the matching read-only verification SQL and confirm the administrator correction's prerequisite guard is satisfied.
 2. Confirm exactly eight canonical divisions exist, all are `Draft`, KES-only, and retain the `REVIEW_REQUIRED:` marker. Confirm `financial_operations_enabled=false` and both public division RPCs return zero rows.
 
-4. Verify Admin Dashboard access requires AAL2; test Supa Admin and Junior Admin permissions, platform settings, interest rates, audit history, security-alert review, notification queue and realtime refresh. Confirm the dashboard never treats a queued notification as delivered.
-3. Before testing a deposit-approval scenario, create a dedicated test Supa Admin with AAL2 and use only test data. If activation logic must be exercised, use explicitly simulated test disclosures in this isolated project only, then return the divisions to Draft. Never copy test activation to Production.
+3. Verify Admin Dashboard access requires AAL2; test Supa Admin and Junior Admin permissions, platform settings, interest rates, audit history, security-alert review, notification queue and realtime refresh. Confirm the dashboard never treats a queued notification as delivered.
+4. Before testing a deposit-approval scenario, create a dedicated test Supa Admin with AAL2 and use only test data. If activation logic must be exercised, use explicitly simulated test disclosures in this isolated project only, then return the divisions to Draft. Never copy test activation to Production.
 3. Submit a new KES 800.00 bank-transfer/manual-reference deposit from a staging investor using a unique client request ID.
 4. Confirm the request appears in the admin Deposit approvals queue and is not credited before approval.
 5. As an authorised admin with AAL2, approve it with a meaningful review note.
