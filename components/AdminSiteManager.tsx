@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type SiteSettings = { contactEmail: string; supportEmail: string; contactPhone: string; supportPhone: string; headquarters: string; physicalAddress: string; defaultCurrency: string; footerTagline: string };
 type SiteContent = { homeEyebrow: string; homeDescription: string; aboutIntro: string; opportunitiesIntro: string };
@@ -11,25 +12,27 @@ const defaultContent: SiteContent = {
   aboutIntro: "Headquartered in Kenya, Crystal Investments explores relevant opportunities around the world, across a diverse range of industries and markets.",
   opportunitiesIntro: "We consider opportunities worldwide, from operating businesses and real assets to infrastructure, technology and eligible financial markets."
 };
+
 export default function AdminSiteManager({ mode }: { mode: "settings" | "content" }) {
   const [settings, setSettings] = useState<SiteSettings>(defaultSettings);
   const [content, setContent] = useState<SiteContent>(defaultContent);
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const db = getSupabaseBrowserClient();
-      if (!db) { if (active) setSaved("Supabase connection is unavailable."); return; }
-      const key = mode === "settings" ? "platform_settings" : "website_content";
-      const { data, error } = await db.rpc("admin_get_site_configuration", { p_key: key });
-      if (!active) return;
-      if (error) { setSaved(`Configuration could not be loaded: ${error.message}`); return; }
-      if (mode === "settings" && data) setSettings({ ...defaultSettings, ...(data as Partial<SiteSettings>), defaultCurrency: "KES" });
-      if (mode === "content" && data) setContent({ ...defaultContent, ...(data as Partial<SiteContent>) });
-    })();
-    return () => { active = false; };
+
+  const load = useCallback(async () => {
+    const db = getSupabaseBrowserClient();
+    if (!db) { setSaved("Supabase connection is unavailable."); return; }
+    const key = mode === "settings" ? "platform_settings" : "website_content";
+    const { data, error } = await db.rpc("admin_get_site_configuration", { p_key: key });
+    if (error) { setSaved(`Configuration could not be loaded: ${error.message}`); return; }
+    if (mode === "settings" && data) setSettings({ ...defaultSettings, ...(data as Partial<SiteSettings>), defaultCurrency: "KES" });
+    if (mode === "content" && data) setContent({ ...defaultContent, ...(data as Partial<SiteContent>) });
+    setSaved("");
   }, [mode]);
+
+  useAdminRealtimeRefresh(["crystal_site_configuration"], () => { void load(); });
+  useEffect(() => { void load(); }, [load]);
+
   async function save(key: "platform_settings" | "website_content", value: SiteSettings | SiteContent) {
     const db = getSupabaseBrowserClient();
     if (!db) { setSaved("Supabase connection is unavailable."); return; }
@@ -40,10 +43,12 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
     if (error) { setSaved(`Configuration could not be saved: ${error.message}`); return; }
     setSaved("Changes saved to the database.");
     window.dispatchEvent(new Event("crystal-site-configuration-change"));
+    await load();
   }
   function submitSettings(e: FormEvent<HTMLFormElement>) { e.preventDefault(); void save("platform_settings", settings); }
   function submitContent(e: FormEvent<HTMLFormElement>) { e.preventDefault(); void save("website_content", content); }
-  if (mode === "settings") return <section className="admin-panel admin-site-manager"><h3>Platform settings</h3><p className="admin-help">Changes are securely saved and available across the platform.</p><form className="admin-site-form" onSubmit={submitSettings}>
+
+  if (mode === "settings") return <section className="admin-panel admin-site-manager"><h3>Platform settings</h3><p className="admin-help">Changes are securely saved and available across the platform. The default currency remains KES.</p><form className="admin-site-form" onSubmit={submitSettings}>
     <label>Investor relations email<input type="email" value={settings.contactEmail} onChange={e => setSettings({ ...settings, contactEmail: e.target.value })}/></label>
     <label>Support email<input type="email" value={settings.supportEmail} onChange={e => setSettings({ ...settings, supportEmail: e.target.value })}/></label>
     <label>Company telephone<input value={settings.contactPhone} onChange={e => setSettings({ ...settings, contactPhone: e.target.value })}/></label>
@@ -54,6 +59,7 @@ export default function AdminSiteManager({ mode }: { mode: "settings" | "content
     <label className="wide-field">Footer tagline<input value={settings.footerTagline} onChange={e => setSettings({ ...settings, footerTagline: e.target.value })}/></label>
     <button className="admin-primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save platform settings"}</button>
   </form>{saved && <p className="action-result" role="status">{saved}</p>}</section>;
+
   return <section className="admin-panel admin-site-manager"><h3>Website content</h3><p className="admin-help">Approved content is securely saved and published across the platform.</p><form className="admin-site-form" onSubmit={submitContent}>
     <label>Homepage eyebrow<input value={content.homeEyebrow} onChange={e => setContent({ ...content, homeEyebrow: e.target.value })}/></label>
     <label className="wide-field">Homepage introduction<textarea rows={3} value={content.homeDescription} onChange={e => setContent({ ...content, homeDescription: e.target.value })}/></label>
