@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type AlertRow = { id: string; severity: "low" | "medium" | "high" | "critical"; category: string; title: string; description?: string | null; affected_user_id?: string | null; created_at: string; status: string; acknowledged_at?: string | null };
 export default function AdminSecurityWarningCentre() {
@@ -17,7 +18,8 @@ export default function AdminSecurityWarningCentre() {
     if (error) { setRows([]); setStatus(`Security alerts could not be loaded: ${error.message}`); return; }
     setRows((data || []) as AlertRow[]); setStatus("");
   }, [filter]);
-  useEffect(() => { void load(); }, [load]);
+    useAdminRealtimeRefresh(["crystal_admin_security_alerts"], () => { void load(); });
+useEffect(() => { void load(); }, [load]);
   async function updateStatus(id: string, nextStatus: "acknowledged" | "investigating" | "resolved") {
     const db = getSupabaseBrowserClient();
     if (!db) { setStatus("Supabase connection is unavailable."); return; }
