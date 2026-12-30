@@ -19,7 +19,7 @@ export default function AdminBranchesManager() {
       db.from("crystal_branches").select("*").order("name"),
       db.from("crystal_team_members").select("*").order("full_name"),
     ]);
-    if (branchResult.error || memberResult.error) { setMessage("Unable to load team and branch records. Check your access and try again."); return; }
+    if (branchResult.error || memberResult.error) { setMessage(`Team and branch records could not be loaded: ${branchResult.error?.message || memberResult.error?.message}`); return; }
     setBranches(branchResult.data || []); setMembers(memberResult.data || []);
   }
     useAdminRealtimeRefresh(["crystal_branches","crystal_team_members"], () => { void load(); });
