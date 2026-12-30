@@ -88,7 +88,7 @@ export default function AdminSupportChat() {
     setBusy(true);
     const { error } = await db.rpc("admin_update_support_thread_message", { p_message_id: message.id, p_message: next.trim() });
     setBusy(false);
-    if (error) { setNotice("Failed"); return; }
+    if (error) { setNotice(`Support message action failed: ${error.message}`); return; }
     await loadMessages(selectedId);
   }
 
