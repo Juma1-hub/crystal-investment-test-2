@@ -22,7 +22,7 @@ export function useAdminRealtimeRefresh(
     let active = true;
     const channelName = `crystal-admin-live-${tableKey.replace(/[^a-z0-9]+/gi, "-")}`;
     let channel = db.channel(channelName);
-    for (const table of tables) {
+    for (const table of tableKey.split("|").filter(Boolean)) {
       channel = channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table },
