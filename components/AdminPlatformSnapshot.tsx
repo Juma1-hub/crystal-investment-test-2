@@ -10,7 +10,7 @@ export default function AdminPlatformSnapshot() {
     const db = getSupabaseBrowserClient();
     if (!db) { setMessage("Administrator platform snapshot is unavailable."); return; }
     const { data: result, error } = await db.rpc("admin_get_platform_snapshot_v2");
-    if (error) { setData(null); setMessage("Failed"); return; }
+    if (error) { setData(null); setMessage(`Platform snapshot could not be loaded: ${error.message}`); return; }
     const row = Array.isArray(result) ? result[0] : result;
     setData((row || null) as Snapshot | null); setMessage("");
   }, []);
