@@ -87,7 +87,7 @@ useEffect(() => { void load(false); }, []);
     setBusy(true);
     const { error } = await db.rpc("admin_remove_membership", { p_user_id: row.user_id });
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     if (selectedId === row.user_id) { setSelectedId(""); setDraft({}); }
     setMessage("Success"); await load(false);
   }
