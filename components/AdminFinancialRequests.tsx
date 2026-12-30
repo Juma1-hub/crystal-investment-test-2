@@ -41,7 +41,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage("Failed"); setBusyId(null); return;
+      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
     }
     const { error } = await db.rpc("admin_review_financial_request_v2", {
       p_request_type: kind, p_request_id: row.id, p_status: status, p_review_note: note.trim(),
@@ -72,9 +72,9 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     const reference = window.prompt("Enter the payment provider or bank transaction reference after independently confirming successful payment:");
     if (!reference || reference.trim().length < 6) { setMessage("Enter a payment reference of at least 6 characters. No change was made."); return; }
     const note = window.prompt("Describe how you verified the successful payout in the provider portal or bank statement (at least 20 characters):");
-    if (!note || note.trim().length < 20) { setMessage("Failed"); return; }
+    if (!note || note.trim().length < 20) { setMessage("Please enter verification evidence of at least 20 characters. No change was made."); return; }
     if (!window.confirm(`Confirm that KES ${Number(row.amount).toLocaleString()} was successfully paid to the investor?`)) return;
-    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Failed"); return; }
+    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") {
@@ -91,7 +91,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     const reason = window.prompt("Enter the reason for reversing this specific transaction:");
     if (!reason || reason.trim().length < 10) { setMessage("Please enter a reason of at least 10 characters. No change was made."); return; }
     if (!window.confirm("Reverse only this transaction? The original ledger entry will remain in the audit history.")) return;
-    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Failed"); return; }
+    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return; }
@@ -101,7 +101,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
 
   async function cancelApprovedWithdrawal(row: RequestRow) {
     const reason = window.prompt("Why is this approved payout being cancelled? (at least 10 characters):");
-    if (!reason || reason.trim().length < 10) { setMessage("Failed"); return; }
+    if (!reason || reason.trim().length < 10) { setMessage("Please enter a reason of at least 10 characters. No change was made."); return; }
     const db = getSupabaseBrowserClient(); if (!db) return;
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
