@@ -98,7 +98,7 @@ export default function AdminSupportChat() {
     setBusy(true);
     const { error } = await db.rpc("admin_soft_delete_support_thread_message", { p_message_id: message.id });
     setBusy(false);
-    if (error) { setNotice("Failed"); return; }
+    if (error) { setNotice(`Support message could not be removed: ${error.message}`); return; }
     await loadMessages(selectedId);
   }
 
