@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BellRing, RefreshCw, Send } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type Delivery = { id: string; title: string; audience: string; recipient_count: number; status: string; created_at: string };
 export default function AdminNotificationsManager() {
@@ -21,7 +22,8 @@ export default function AdminNotificationsManager() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+    useAdminRealtimeRefresh(["crystal_general_notifications","crystal_push_subscriptions"], () => { void load(); });
+useEffect(() => { void load(); }, [load]);
 
   async function queue(event: React.FormEvent) {
     event.preventDefault();
