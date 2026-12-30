@@ -28,6 +28,7 @@ const allocationContributionMigration = fs.readFileSync(path.join(root, 'supabas
 const adminDashboardMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612300001_admin_dashboard_service_completion.sql'), 'utf8');
 const investorSummaryMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612300002_admin_investor_account_summary.sql'), 'utf8');
 const securityPermissionMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612300003_security_alerts_permission_key.sql'), 'utf8');
+const publicSiteFieldsMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612300004_public_site_configuration_fields.sql'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
 const migrationFiles = fs.readdirSync(path.join(root, 'supabase/migrations')).filter(name => name.endsWith('.sql'));
@@ -116,6 +117,7 @@ const checks = [
   ['Admin security alerts have a protected persistent database inbox', adminDashboardMigration.includes('create table if not exists public.crystal_admin_security_alerts') && adminDashboardMigration.includes('admin_list_security_alerts') && adminDashboardMigration.includes('admin_acknowledge_security_alert')],
   ['Junior Admin security-alert permission is accepted by the database', securityPermissionMigration.includes("'security_alerts'") && fs.readFileSync(path.join(root, 'components/AdminRolesManager.tsx'), 'utf8').includes('key: "security_alerts"')],
   ['Platform settings persist every field exposed by the admin form', adminDashboardMigration.includes("'supportEmail'") && adminDashboardMigration.includes("'supportPhone'") && adminDashboardMigration.includes("'physicalAddress'")],
+  ['Public site reads the admin-managed support and contact fields', publicSiteFieldsMigration.includes("'supportEmail'") && publicSiteFieldsMigration.includes("'supportPhone'") && publicSiteFieldsMigration.includes("'physicalAddress'")],
   ['Admin investor balances are derived from ledger, allocations, accruals and reservations', investorSummaryMigration.includes('admin_list_investor_profiles_v2') && investorSummaryMigration.includes('investor_ledger_entries') && investorSummaryMigration.includes('investment_daily_accruals') && investorSummaryMigration.includes('withdrawal_requests')],
   ['Admin panels use Realtime subscriptions with polling fallback', fs.existsSync(path.join(root, 'lib/useAdminRealtimeRefresh.ts')) && fs.readFileSync(path.join(root, 'lib/useAdminRealtimeRefresh.ts'), 'utf8').includes('setInterval')],
 ];
