@@ -57,7 +57,7 @@ export default function AdminSupportChat() {
     if (error) { setNotice(`Support request failed: ${error.message}`); return; }
     setMessages((data || []) as Message[]);
     const { error: readError } = await db.rpc("admin_mark_support_thread_read", { p_thread_id: threadId });
-    if (readError) setNotice("Failed");
+    if (readError) setNotice(`Conversation read status could not be saved: ${readError.message}`);
     await loadThreads();
   }, [loadThreads]);
 
@@ -77,7 +77,7 @@ export default function AdminSupportChat() {
     setBusy(true); setNotice("");
     const { error } = await db.rpc("admin_send_support_reply", { p_thread_id: selectedId, p_message: draft.trim() });
     setBusy(false);
-    if (error) { setNotice("Failed"); return; }
+    if (error) { setNotice(`Support request failed: ${error.message}`); return; }
     setDraft(""); setNotice("Success"); await loadMessages(selectedId);
   }
 
