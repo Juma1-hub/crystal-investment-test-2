@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type Setting = { category: string; automatic_enabled: boolean; manual_enabled: boolean; provider_ready: boolean };
 const labels: Record<string, string> = {
@@ -26,7 +27,8 @@ export default function AdminProcessingControls({ isSupaAdmin }: { isSupaAdmin: 
     else { setRows((data || []) as Setting[]); setNotice(""); }
     setLoading(false);
   }, []);
-  useEffect(() => { if (isSupaAdmin) void load(); else setLoading(false); }, [isSupaAdmin, load]);
+    useAdminRealtimeRefresh(["crystal_transaction_processing_settings","crystal_provider_capabilities"], () => { void load(); });
+useEffect(() => { if (isSupaAdmin) void load(); else setLoading(false); }, [isSupaAdmin, load]);
 
   async function save(row: Setting, field: "automatic_enabled" | "manual_enabled", checked: boolean) {
     const next = { ...row, [field]: checked };
