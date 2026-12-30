@@ -27,7 +27,7 @@ useEffect(() => { void load(); }, [load]);
     const args = nextStatus === "acknowledged" ? { p_alert_id: id } : { p_alert_id: id, p_status: nextStatus };
     const { error } = await db.rpc(rpc, args);
     if (error) { setStatus(`Security alert could not be updated: ${error.message}`); return; }
-    setStatus("Security alert updated."); await load();
+    await load(); setStatus("Security alert updated.");
   }
   const critical = rows.filter(r => r.severity === "critical" && r.status !== "resolved").length;
   const high = rows.filter(r => r.severity === "high" && r.status !== "resolved").length;
