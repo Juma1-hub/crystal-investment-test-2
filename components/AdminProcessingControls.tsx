@@ -33,7 +33,7 @@ export default function AdminProcessingControls({ isSupaAdmin }: { isSupaAdmin: 
     if (!next.automatic_enabled && !next.manual_enabled) {
       setNotice("At least one processing mode must remain enabled."); return;
     }
-    const db = getSupabaseBrowserClient(); if (!db) { setNotice("Failed"); return; }
+    const db = getSupabaseBrowserClient(); if (!db) { setNotice("Supabase connection is unavailable."); return; }
     setBusy(row.category); setNotice("");
     const { error } = await db.rpc("admin_set_transaction_processing_modes", {
       p_category: row.category,
