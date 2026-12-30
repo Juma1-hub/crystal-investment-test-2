@@ -20,9 +20,9 @@ export default function AdminProcessingControls({ isSupaAdmin }: { isSupaAdmin: 
   const [notice, setNotice] = useState("");
   const load = useCallback(async () => {
     const db = getSupabaseBrowserClient();
-    if (!db) { setNotice("Failed"); setLoading(false); return; }
+    if (!db) { setNotice("Supabase connection is unavailable."); setLoading(false); return; }
     const { data, error } = await db.rpc("admin_get_transaction_processing_settings");
-    if (error) setNotice("Failed");
+    if (error) setNotice(`Processing settings could not be loaded: ${error.message}`);
     else { setRows((data || []) as Setting[]); setNotice(""); }
     setLoading(false);
   }, []);
@@ -31,7 +31,7 @@ export default function AdminProcessingControls({ isSupaAdmin }: { isSupaAdmin: 
   async function save(row: Setting, field: "automatic_enabled" | "manual_enabled", checked: boolean) {
     const next = { ...row, [field]: checked };
     if (!next.automatic_enabled && !next.manual_enabled) {
-      setNotice("Failed"); return;
+      setNotice("At least one processing mode must remain enabled."); return;
     }
     const db = getSupabaseBrowserClient(); if (!db) { setNotice("Failed"); return; }
     setBusy(row.category); setNotice("");
@@ -41,7 +41,7 @@ export default function AdminProcessingControls({ isSupaAdmin }: { isSupaAdmin: 
       p_manual_enabled: next.manual_enabled,
     });
     setBusy(null);
-    if (error) setNotice("Failed");
+    if (error) setNotice(`Processing settings could not be saved: ${error.message}`);
     else { setNotice(`${labels[row.category] || row.category} settings saved.`); await load(); }
   }
 
