@@ -106,7 +106,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage("Failed"); setBusyId(null); return;
+      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
     }
     const { error } = await db.rpc("admin_cancel_approved_withdrawal", { p_withdrawal_id: row.id, p_reason: reason.trim() });
     if (error) setMessage(`Request action could not be saved: ${error.message}`); else setMessage("Request action saved.");
