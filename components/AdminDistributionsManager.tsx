@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type Distribution = { id: string; investor_name: string; investor_email: string; project_name: string; amount: number; currency: string; distribution_date: string; status: string; description?: string | null };
 export default function AdminDistributionsManager() {
@@ -22,7 +23,8 @@ export default function AdminDistributionsManager() {
     } else { setRows((data || []) as Distribution[]); setMessage(""); setLoadError(""); }
     setLoading(false);
   }, []);
-  useEffect(() => { void load(); }, [load]);
+    useAdminRealtimeRefresh(["investment_distributions"], () => { void load(); });
+useEffect(() => { void load(); }, [load]);
 
   async function changeStatus(row: Distribution, status: "Approved" | "Cancelled") {
     if (!window.confirm(`Are you sure you want to ${status.toLowerCase()} this ${row.currency} ${Number(row.amount).toLocaleString()} distribution?`)) return;
