@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Save, ShieldCheck, UserPlus, RefreshCw } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type AdminRow = { user_id: string; email: string; role: "Supa Admin" | "Junior Admin"; permissions: Record<string, boolean> | null; is_active: boolean };
 type Permission = { key: string; label: string; description: string; group: string };
@@ -48,7 +49,8 @@ export default function AdminRolesManager() {
     setDraft(junior ? { ...(junior.permissions || {}) } : {});
     setMessage("");
   }
-  useEffect(() => { void load(false); }, []);
+    useAdminRealtimeRefresh(["crystal_admin_memberships"], () => { void load(); });
+useEffect(() => { void load(false); }, []);
   function toggle(key: string, value: boolean) { setDraft(prev => ({ ...prev, [key]: value })); }
   async function appoint() {
     const email = window.prompt("Enter the email address of an existing registered account to appoint as Junior Admin:");
