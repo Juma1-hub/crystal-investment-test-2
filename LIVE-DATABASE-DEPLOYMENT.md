@@ -57,7 +57,7 @@ The repository migrations were compared with the Production schema read-only, th
 5. `202611300001_next_day_interest_rate_effective.sql` has been corrected so a saved rate is effective immediately at the server-side save timestamp. The legacy filename is retained to preserve migration ordering.
 6. `202612270001_administrator_security_correction.sql` fixes its DO block syntax, repoints legacy role helpers to `crystal_admin_memberships`, restricts admin-conversation reads to the explicit permission, and conditionally revokes browser EXECUTE on `rls_auto_enable()` when that legacy function exists.
 7. Follow-on migrations `202612270003` and `202612270004` prevent public RPCs from exposing Draft divisions and revoke unsafe authenticated INSERT/DELETE/TRUNCATE grants on `investor_profiles`. `202612270005` preserves mandatory automatic equal allocations while external payment automation remains disabled. `202612270006` consolidates investor/admin read policies; `202612270007` preserves original allocation contributions after principal reductions.
-8. Admin Dashboard migrations `202612300001` through `202612300003` add the protected snapshot, audit and notification history APIs, the private security-alert inbox, full platform-settings persistence, ledger-derived investor summaries, and Junior Admin security-alert permissions.
+8. Admin Dashboard migrations `202612300001` through `202612300004` add the protected snapshot, audit and notification history APIs, the private security-alert inbox, full platform-settings persistence, ledger-derived investor summaries, Junior Admin security-alert permissions, and public delivery of approved support/contact fields saved in the admin settings form.
 
 The repository migration chain is not recorded in Supabase migration history. Do not treat any migration as applied merely because its tables or functions exist. Do not run the entire historical chain from the beginning against the existing schema without a reconciled baseline plan.
 
@@ -65,7 +65,7 @@ The repository migration chain is not recorded in Supabase migration history. Do
 
 - Project: `CRYSTAL INVESTMENTS - TEST`.
 - Project ID: `ecujdvkpgzefdhvknwrx`; region EU North; status Active/healthy.
-- The full migration chain has been applied and recorded: 26 migrations.
+- The full migration chain has been applied and recorded: 27 migrations.
 - 39 public application tables exist and all 39 have RLS enabled.
 - The private `investor-documents` Storage bucket exists.
 - All eight canonical divisions are `Draft` and retain `REVIEW_REQUIRED:` disclosures; both public investment-division RPCs currently return zero rows.
@@ -115,7 +115,7 @@ No bank payout adapter is included. An approved withdrawal remains reserved and 
 ## Current blockers
 
 - No recorded Supabase migration history; a reconciled baseline is required.
-- A separate test project now exists and contains the 26-migration test baseline. It is not yet end-to-end accepted because Auth/MFA, Edge Functions, provider callbacks and scheduled accrual have not been tested.
+- A separate test project now exists and contains the 27-migration test baseline. It is not yet end-to-end accepted because Auth/MFA, Edge Functions, provider callbacks and scheduled accrual have not been tested.
 - Test Edge Functions are deployed, but their required secrets and exact allowed origin are not configured; Production functions remain untouched.
 - The private `investor-documents` bucket is configured on the test project; Production Storage remains unchanged.
 - No daily accrual scheduler is configured.
