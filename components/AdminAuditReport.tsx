@@ -10,14 +10,14 @@ export default function AdminAuditReport() {
   const [category, setCategory] = useState("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [status, setStatus] = useState<"" | "Success" | "Failed">("");
+  const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [viewCleared, setViewCleared] = useState(false);
   const load = useCallback(async () => {
     const db = getSupabaseBrowserClient(); if (!db) { setStatus("Audit records could not be loaded. Please check administrator MFA and report permissions."); setLoading(false); return; }
     const { data, error } = await db.rpc("admin_list_audit_log_v2", { p_limit: 1000 });
     setLoading(false);
-    if (error) { setRows([]); setStatus("Failed"); return; }
+    if (error) { setRows([]); setStatus(`Audit records could not be loaded: ${error.message}`); return; }
     setRows((data || []) as AuditRow[]); setStatus("");
   }, []);
   useEffect(() => { void load(); }, [load]);
