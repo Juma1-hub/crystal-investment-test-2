@@ -49,7 +49,7 @@ export default function AdminRolesManager() {
     setDraft(junior ? { ...(junior.permissions || {}) } : {});
     setMessage("");
   }
-    useAdminRealtimeRefresh(["crystal_admin_memberships"], () => { void load(); });
+    useAdminRealtimeRefresh(["crystal_admin_memberships"], () => { if (!selected || JSON.stringify(draft) === JSON.stringify(selected.permissions || {})) void load(); });
 useEffect(() => { void load(false); }, []);
   function toggle(key: string, value: boolean) { setDraft(prev => ({ ...prev, [key]: value })); }
   async function appoint() {
