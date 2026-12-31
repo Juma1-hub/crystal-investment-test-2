@@ -39,22 +39,29 @@ useEffect(() => { void load(); }, [load]);
     });
     setBusy(false);
     if (error) { setNotice(`Announcement could not be queued: ${error.message}`); return; }
+    const notificationId = String((data as any)?.notification_id || "");
     const queued = Number((data as any)?.queued_count ?? 0);
-    setNotice(`Announcement queued successfully for ${queued} subscribed recipient(s). Delivery is pending the notification worker.`);
-    setTitle(""); setBody(""); await load(); setNotice(`Announcement queued successfully for ${queued} subscribed recipient(s). Delivery is pending the notification worker.`);
+    if (!notificationId) { setBusy(false); setNotice("The announcement was not assigned a delivery ID. Please refresh and try again."); return; }
+    const { data: delivery, error: deliveryError } = await db.functions.invoke("crystal-send-push", { body: { notification_id: notificationId } });
+    setTitle(""); setBody("");
+    await load();
+    if (deliveryError) setNotice(`Announcement is saved in the queue, but push delivery could not be completed: ${deliveryError.message}`);
+    else if (!delivery?.ok) setNotice(`Announcement is saved in the queue, but push delivery did not complete: ${String(delivery?.error || "Unknown delivery error")}`);
+    else if (Number(delivery.delivered || 0) === 0) setNotice(`Announcement processed. No active devices are currently subscribed (queued recipient count: ${queued}).`);
+    else setNotice(`Announcement delivered to ${Number(delivery.delivered)} device(s); ${Number(delivery.failed || 0)} delivery failure(s).`);
   }
 
   return <section className="admin-panel">
-    <div className="admin-panel-head"><div><h3>Investor notifications</h3><p>Queue announcements for all investors with active notification subscriptions. Delivery status is read from the database.</p></div><BellRing size={22}/></div>
+    <div className="admin-panel-head"><div><h3>Investor notifications</h3><p>Send announcements to all investors with active web-push subscriptions. Delivery status is recorded in the database.</p></div><BellRing size={22}/></div>
     {notice && <p className="action-result" role="status">{notice}</p>}
     <form className="portal-form admin-notification-form" onSubmit={queue}>
       <label>Notification title<input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} required /></label>
       <label>Message<textarea value={body} onChange={e => setBody(e.target.value)} maxLength={1000} required /></label>
       <label>Recipients<input value="All investors with active notification subscriptions" readOnly /></label>
-      <button className="admin-primary" type="submit" disabled={busy}>{busy ? "Queueing…" : <><Send size={15}/> Queue announcement</>}</button>
+      <button className="admin-primary" type="submit" disabled={busy}>{busy ? "Sending…" : <><Send size={15}/> Send announcement</>}</button>
     </form>
     <div className="admin-panel-head" style={{marginTop:24}}><div><h3>Notification queue history</h3></div><button className="admin-secondary" type="button" onClick={() => { setLoading(true); void load(); }} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
     {loading ? <div className="admin-empty">Loading notification history…</div> : history.length === 0 ? <div className="admin-empty">No announcements have been queued.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Title</th><th>Audience</th><th>Queued recipients</th><th>Status</th><th>Date</th></tr></thead><tbody>{history.map(item => <tr key={item.id}><td>{item.title}</td><td>{item.audience}</td><td>{item.recipient_count}</td><td>{item.status}</td><td>{new Date(item.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>}
-    <p className="admin-help">This screen queues announcements only. It does not claim that a push notification was delivered; delivery requires the separate notification worker and provider configuration.</p>
+    <p className="admin-help">Announcements are stored before delivery. Push delivery uses the protected notification service and private VAPID keys stored in Supabase Vault. Delivery counts reflect the provider response; a queued record alone is never shown as delivered.</p>
   </section>;
 }
