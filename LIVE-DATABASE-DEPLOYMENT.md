@@ -65,12 +65,12 @@ The repository migration chain is recorded in Supabase migration history. Do not
 
 - Project: `CRYSTAL INVESTMENTS - TEST`.
 - Project ID: `ecujdvkpgzefdhvknwrx`; region EU North; status Active/healthy.
-- The full migration chain has been applied and recorded: 33 migrations.
+- The full migration chain has been applied and recorded: 34 migrations.
 - 39 public application tables exist and all 39 have RLS enabled.
 - The private `investor-documents` Storage bucket exists.
 - All eight canonical divisions are `Draft` and retain `REVIEW_REQUIRED:` disclosures; both public investment-division RPCs currently return zero rows.
 - `financial_operations_enabled=false`; external payment automation is disabled. Automatic eight-division allocation is enabled and was validated in a rollback-only approval test; real approvals remain blocked while the eight divisions are Draft and their disclosures are awaiting legal/regulatory approval.
-- One test Auth user has an investor profile and active Supa Admin membership, one support conversation exists, and one test interest-rate history row exists. Deposit, withdrawal, allocation, accrual, ledger, earnings and referral commission transaction tables remain empty.
+- One test Auth user has an investor profile and active Supa Admin membership, one support conversation exists, and one test interest-rate history row exists. Deposit, withdrawal, allocation, accrual, ledger, earnings and referral commission transaction tables remain empty. New deposit requests are blocked until all eight divisions have approved terms and risk disclosures.
 - One test Supa Admin/Auth identity has verified TOTP. Four Edge Functions (`mpesa-stk-push`, `mpesa-callback`, `crystal-daily-accrual`, `crystal-send-push`) are deployed. The active database-native daily accrual job is scheduled for 22:05 UTC (01:05 EAT); its first scheduled run is pending. Web-push VAPID private keys are stored in Vault, with the public key set only on protected Preview. M-Pesa provider secrets and exact `APP_ORIGIN` remain intentionally unconfigured.
 - Admin Dashboard service migrations add the protected platform snapshot, audit history, notification queue history, security-alert inbox, expanded platform settings and ledger-derived investor account summary. Sensitive administrator audit events now automatically create protected security alerts. Critical-alert email delivery is not yet configured because no approved email provider credentials are available.
 - Production was not modified.
@@ -115,7 +115,7 @@ No bank payout adapter is included. An approved withdrawal remains reserved and 
 ## Current blockers
 
 - No recorded Supabase migration history; a reconciled baseline is required.
-- A separate test project now exists and contains the 33-migration baseline. Auth/MFA, admin RPC reads, support workflows, automatic allocation and daily accrual calculations have been checked; real investor financial workflows remain gated by Draft divisions, and device push delivery awaits a subscribed test device.
+- A separate test project now exists and contains the 34-migration baseline. Auth/MFA, admin RPC reads, support workflows, automatic allocation and daily accrual calculations have been checked; real investor financial workflows remain gated by Draft divisions, and device push delivery awaits a subscribed test device.
 - The M-Pesa STK Push Edge Function is intentionally not configured: no MPESA provider secrets or exact allowed origin have been added. Web-push credentials are stored in Vault and the push delivery function is deployed only to the test project.
 - The private `investor-documents` bucket is configured on the test project; Production Storage remains unchanged.
 - The test-project daily accrual scheduler is active; the first scheduled run should be checked after 22:05 UTC.
