@@ -42,7 +42,7 @@ export default function InvestorNotificationSettings() {
       if (error) {
         await subscription.unsubscribe();
         setSubscribed(false);
-        setNotice("Browser permission is enabled, but the secure notification service is not installed in the database yet. No push subscription was saved.");
+        setNotice(`Browser permission is enabled, but the device subscription could not be saved: ${error.message}`);
       } else {
         setSubscribed(true);
         setNotice("Notifications are enabled for this device.");
@@ -72,6 +72,6 @@ export default function InvestorNotificationSettings() {
     <p className="admin-help">Browser permission: <b>{permission === "unsupported" ? "Not supported" : permission}</b> · Device subscription: <b>{subscribed ? "Registered" : "Not registered"}</b></p>
     {!subscribed ? <button className="button button-gold" type="button" onClick={enable} disabled={busy || permission === "unsupported"}>{busy ? "Enabling…" : "Enable notifications"}</button> : <button className="admin-secondary" type="button" onClick={disable} disabled={busy}>{busy ? "Updating…" : "Disable notifications on this device"}</button>}
     {notice && <p className="admin-help" role="status">{notice}</p>}
-    {!vapidKey && <p className="admin-help">Delivery is pending server configuration. The public VAPID key and secure subscription endpoint must be configured before push notifications can be delivered.</p>}
+
   </section>;
 }
