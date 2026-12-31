@@ -71,11 +71,35 @@ function WithdrawalRequestForm(){
  return <><div className="admin-help" role="note">Your withdrawal request is processed subject to available balance and approval. The requested amount is reserved while pending. Rejected or cancelled requests release the reservation. The ledger is debited only after independently verified payout.</div>{available!==null&&<p className="admin-help">Available to request: <b>KES {available.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</b></p>}<form className="portal-form" onSubmit={submit}><label>Withdrawal amount (KES)<input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} required/></label><label>Payment method<select value={method} onChange={e=>setMethod(e.target.value)}><option>M-Pesa</option><option>Bank transfer</option></select></label><label>Account holder<input value={holder} onChange={e=>setHolder(e.target.value)} maxLength={160} required/></label><label>{method==="M-Pesa"?"M-Pesa phone number":"Bank account number"}<input value={account} onChange={e=>setAccount(e.target.value)} maxLength={100} required/></label>{method==="Bank transfer"&&<label>Bank name<input value={bank} onChange={e=>setBank(e.target.value)} maxLength={160} required/></label>}<button className="button button-gold" type="submit" disabled={busy||available===null}>{busy?"Submitting…":available===null?"Withdrawal service unavailable":"Submit withdrawal request"}</button></form>{notice&&<p className={`action-result ${notice === "Your withdrawal request is being processed." ? "success" : "failed"}`} role="status">{notice}</p>}<RequestHistory rows={rows}/></>;
 }
 function InvestorTransactions(){
- const [rows,setRows]=useState<any[]>([]);const [loading,setLoading]=useState(true);
- useEffect(()=>{let live=true;(async()=>{const db=getSupabaseBrowserClient();if(!db){setLoading(false);return;}const [d,w]=await Promise.all([db.from("deposit_requests").select("id,amount,currency,payment_method,payment_reference,status,provider_status,provider_receipt,created_at").order("created_at",{ascending:false}),db.from("withdrawal_requests").select("id,amount,currency,destination_details,status,created_at").order("created_at",{ascending:false})]);if(!live)return;const combined=[...(d.data||[]).map((r:any)=>({...r,kind:"Deposit",detail:r.payment_method||r.payment_reference||"Deposit"})),...(w.data||[]).map((r:any)=>({...r,kind:"Withdrawal",detail:r.destination_details?.method||"Withdrawal"}))].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime());setRows(combined);setLoading(false);})();return()=>{live=false}},[]);
- return <div className="record-list"><h3>Transaction history</h3>{loading?<p className="portal-empty">Loading transactions…</p>:rows.length===0?<p className="portal-empty">No transactions have been recorded.</p>:rows.map(r=><div className="record-row" key={`${r.kind}-${r.id}`}><span><b>{r.kind} · <CurrencyValue amount={Number(r.amount)} sourceCurrency={r.currency}/></b><small>{r.detail} · {new Date(r.created_at).toLocaleString()}</small></span><em>{r.status}</em></div>)}</div>
-}
-
+  const [rows,setRows]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
+  useEffect(()=>{
+    let live=true;
+    const db=getSupabaseBrowserClient();
+    const load=async()=>{
+      if(!db){setError("The transaction service is unavailable. Please sign in again.");setLoading(false);return;}
+      const [d,w]=await Promise.all([
+        db.from("deposit_requests").select("id,amount,currency,payment_method,payment_reference,status,provider_status,provider_receipt,created_at").order("created_at",{ascending:false}),
+        db.from("withdrawal_requests").select("id,amount,currency,destination_details,status,created_at").order("created_at",{ascending:false})
+      ]);
+      if(!live)return;
+      if(d.error||w.error){setError(`Transaction history could not be loaded: ${d.error?.message||w.error?.message}`);setRows([]);}
+      else{
+        const combined=[...(d.data||[]).map((r:any)=>({...r,kind:"Deposit",detail:r.payment_method||r.payment_reference||"Deposit"})),...(w.data||[]).map((r:any)=>({...r,kind:"Withdrawal",detail:r.destination_details?.method||"Withdrawal"}))].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
+        setRows(combined);setError("");
+      }
+      setLoading(false);
+    };
+    void load();
+    const refresh=()=>{void load();};
+    const channel=db?.channel("crystal-investor-transactions")
+      .on("postgres_changes",{event:"*",schema:"public",table:"deposit_requests"},refresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"withdrawal_requests"},refresh)
+      .subscribe();
+    const timer=window.setInterval(refresh,30000);
+    return()=>{live=false;window.clearInterval(timer);if(db&&channel)void db.removeChannel(channel);};
+  },[]);
+  return <div className="record-list"><h3>Transaction history</h3>{loading?<p className="portal-empty">Loading transactions…</p>:error?<p className="portal-empty" role="status">{error}</p>:rows.length===0?<p className="portal-empty">No transactions have been recorded.</p>:rows.map(r=><div className="record-row" key={`${r.kind}-${r.id}`}><span><b>{r.kind} · <CurrencyValue amount={Number(r.amount)} sourceCurrency={r.currency}/></b><small>{r.detail} · {new Date(r.created_at).toLocaleString()}</small></span><em>{r.status}</em></div>)}</div>
+ }
 function RequestHistory({rows}:{rows:any[]}){return <div className="record-list"><h3>Request history</h3>{!rows.length?<p className="portal-empty">No requests yet.</p>:rows.map(r=><div className="record-row" key={r.id}><span><b><CurrencyValue amount={Number(r.amount)} sourceCurrency={r.currency}/></b><small>{r.payment_reference||r.provider_receipt||r.destination_details?.account_number||r.payment_method||"Request"}{r.provider_status?` · Provider: ${r.provider_status}`:""} · {new Date(r.created_at).toLocaleDateString()}</small></span><em>{r.status}</em></div>)}</div>}
 
 function RecordList({records}:{records:any[]}){return <div className="record-list"><h3>Recent records</h3>{records.length===0?<p className="portal-empty">No records yet.</p>:records.map((r:any)=><div className="record-row" key={r.id}><span><b><CurrencyValue amount={Number(r.amount||0)} sourceCurrency={r.currency||"KES"}/></b><small>{r.reference||r.destination||"Request"} · {r.date}</small></span><em>{r.status}</em></div>)}</div>}
