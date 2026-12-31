@@ -29,6 +29,14 @@ const adminDashboardMigration = fs.readFileSync(path.join(root, 'supabase/migrat
 const investorSummaryMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612300002_admin_investor_account_summary.sql'), 'utf8');
 const securityPermissionMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612300003_security_alerts_permission_key.sql'), 'utf8');
 const publicSiteFieldsMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612300004_public_site_configuration_fields.sql'), 'utf8');
+const supportZeroBalanceMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310001_admin_support_and_investor_zero_balances.sql'), 'utf8');
+const distributionTypeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310002_admin_distribution_list_type_fix.sql'), 'utf8');
+const dailyScheduleMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310003_schedule_daily_investment_accrual.sql'), 'utf8');
+const pushVaultMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310004_push_notification_vapid_vault.sql'), 'utf8');
+const securityEventMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310005_admin_security_event_ingestion.sql'), 'utf8');
+const disclosureGuardMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310006_block_unapproved_division_disclosures.sql'), 'utf8');
+const depositPauseMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310007_pause_deposits_until_divisions_approved.sql'), 'utf8');
+const pushWorker = fs.readFileSync(path.join(root, 'supabase/functions/crystal-send-push/index.ts'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
 const migrationFiles = fs.readdirSync(path.join(root, 'supabase/migrations')).filter(name => name.endsWith('.sql'));
@@ -120,6 +128,17 @@ const checks = [
   ['Public site reads the admin-managed support and contact fields', publicSiteFieldsMigration.includes("'supportEmail'") && publicSiteFieldsMigration.includes("'supportPhone'") && publicSiteFieldsMigration.includes("'physicalAddress'")],
   ['Admin investor balances are derived from ledger, allocations, accruals and reservations', investorSummaryMigration.includes('admin_list_investor_profiles_v2') && investorSummaryMigration.includes('investor_ledger_entries') && investorSummaryMigration.includes('investment_daily_accruals') && investorSummaryMigration.includes('withdrawal_requests')],
   ['Admin panels use Realtime subscriptions with polling fallback', fs.existsSync(path.join(root, 'lib/useAdminRealtimeRefresh.ts')) && fs.readFileSync(path.join(root, 'lib/useAdminRealtimeRefresh.ts'), 'utf8').includes('setInterval')],
+  ['Admin market conditions are database-backed and refresh live', fs.readFileSync(path.join(root, 'components/MarketConditionsAdmin.tsx'), 'utf8').includes('admin_list_market_condition_updates') && fs.readFileSync(path.join(root, 'components/MarketConditionsAdmin.tsx'), 'utf8').includes('useAdminRealtimeRefresh')],
+  ['New investor accounts receive a KES zero-balance row', supportZeroBalanceMigration.includes("'KES'::text AS currency") && fs.readFileSync(path.join(root, 'components/InvestorLiveOverview.tsx'), 'utf8').includes('available_balance: 0')],
+  ['Investor daily, monthly and annual interest comes from accrual records', supportZeroBalanceMigration.includes('investor_get_income_period_summary') && supportZeroBalanceMigration.includes('investment_daily_accruals')],
+  ['Daily interest accrual has an active database cron schedule definition', dailyScheduleMigration.includes('cron.schedule') && dailyScheduleMigration.includes('5 22 * * *') && dailyScheduleMigration.includes('crystal_accrue_all_daily_earnings')],
+  ['New deposits are blocked until all eight divisions have approved disclosures', depositPauseMigration.includes('crystal_guard_deposit_request_divisions') && depositPauseMigration.includes("o.risk_disclosure NOT LIKE 'REVIEW_REQUIRED:%'")],
+  ['Deposit approval cannot allocate into divisions with review-required disclosures', disclosureGuardMigration.includes('REVIEW_REQUIRED:%')],
+  ['Admin security alerts are automatically ingested from sensitive audit events', securityEventMigration.includes('crystal_admin_security_event_ingestion') && securityEventMigration.includes('junior_admin_permissions_updated') && securityEventMigration.includes('global_interest_rate_changed')],
+  ['Web-push private VAPID keys are read only through a service-role Vault RPC', pushVaultMigration.includes('vault.decrypted_secrets') && pushVaultMigration.includes('TO service_role') && pushWorker.includes('crystal_get_push_vapid_config')],
+  ['Admin notification composer invokes the protected push delivery worker', fs.readFileSync(path.join(root, 'components/AdminNotificationsManager.tsx'), 'utf8').includes('crystal-send-push')],
+  ['Investor STK Push is disabled until its later integration phase', fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('M-Pesa STK Push (coming later)') && fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('No payment was initiated')],
+  ['Investor statement and transaction history refresh from database changes', fs.readFileSync(path.join(root, 'components/InvestorStatement.tsx'), 'utf8').includes('crystal-investor-statement-live') && fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('crystal-investor-transactions')],
 ];
 let failed = 0;
 for (const [label, ok] of checks) {
