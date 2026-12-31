@@ -65,7 +65,7 @@ The repository migration chain is recorded in Supabase migration history. Do not
 
 - Project: `CRYSTAL INVESTMENTS - TEST`.
 - Project ID: `ecujdvkpgzefdhvknwrx`; region EU North; status Active/healthy.
-- The full migration chain has been applied and recorded: 34 migrations.
+- The full migration chain has been applied and recorded: 35 migrations.
 - 39 public application tables exist and all 39 have RLS enabled.
 - The private `investor-documents` Storage bucket exists.
 - All eight canonical divisions are `Draft` and retain `REVIEW_REQUIRED:` disclosures; both public investment-division RPCs currently return zero rows.
@@ -115,7 +115,7 @@ No bank payout adapter is included. An approved withdrawal remains reserved and 
 ## Current blockers
 
 - No recorded Supabase migration history; a reconciled baseline is required.
-- A separate test project now exists and contains the 34-migration baseline. Auth/MFA, admin RPC reads, support workflows, automatic allocation and daily accrual calculations have been checked; real investor financial workflows remain gated by Draft divisions, and device push delivery awaits a subscribed test device.
+- A separate test project now exists and contains the 35-migration baseline. Auth/MFA, admin RPC reads, support workflows, automatic allocation and daily accrual calculations have been checked; real investor financial workflows remain gated by Draft divisions, and device push delivery awaits a subscribed test device.
 - The M-Pesa STK Push Edge Function is intentionally not configured: no MPESA provider secrets or exact allowed origin have been added. Web-push credentials are stored in Vault and the push delivery function is deployed only to the test project.
 - The private `investor-documents` bucket is configured on the test project; Production Storage remains unchanged.
 - The test-project daily accrual scheduler is active; the first scheduled run should be checked after 22:05 UTC.
