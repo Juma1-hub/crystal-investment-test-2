@@ -69,9 +69,9 @@ The repository migration chain is recorded in Supabase migration history. Do not
 - 39 public application tables exist and all 39 have RLS enabled.
 - The private `investor-documents` Storage bucket exists.
 - All eight canonical divisions are `Draft` and retain `REVIEW_REQUIRED:` disclosures; both public investment-division RPCs currently return zero rows.
-- `financial_operations_enabled=false`; external payment automation is disabled. The required automatic allocation mode is retained for the future authorised deposit-approval workflow.
+- `financial_operations_enabled=false`; external payment automation is disabled. Automatic eight-division allocation is enabled and was validated in a rollback-only approval test; real approvals remain blocked while the eight divisions are Draft and their disclosures are awaiting legal/regulatory approval.
 - One test Auth user has an investor profile and active Supa Admin membership, one support conversation exists, and one test interest-rate history row exists. Deposit, withdrawal, allocation, accrual, ledger, earnings and referral commission transaction tables remain empty.
-- No Auth test users or daily accrual cron jobs have been created. Three Edge Functions (`mpesa-stk-push`, `mpesa-callback`, `crystal-daily-accrual`) are deployed to the test project, but provider/cron secrets and exact `APP_ORIGIN` are not configured, so sandbox and accrual execution tests remain outstanding.
+- One test Supa Admin/Auth identity has verified TOTP. Four Edge Functions (`mpesa-stk-push`, `mpesa-callback`, `crystal-daily-accrual`, `crystal-send-push`) are deployed. The active database-native daily accrual job is scheduled for 22:05 UTC (01:05 EAT); its first scheduled run is pending. Web-push VAPID private keys are stored in Vault, with the public key set only on protected Preview. M-Pesa provider secrets and exact `APP_ORIGIN` remain intentionally unconfigured.
 - Admin Dashboard service migrations add the protected platform snapshot, audit history, notification queue history, security-alert inbox, expanded platform settings and ledger-derived investor account summary. Sensitive administrator audit events now automatically create protected security alerts. Critical-alert email delivery is not yet configured because no approved email provider credentials are available.
 - Production was not modified.
 
@@ -115,12 +115,12 @@ No bank payout adapter is included. An approved withdrawal remains reserved and 
 ## Current blockers
 
 - No recorded Supabase migration history; a reconciled baseline is required.
-- A separate test project now exists and contains the 27-migration test baseline. It is not yet end-to-end accepted because Auth/MFA, Edge Functions, provider callbacks and scheduled accrual have not been tested.
-- Test Edge Functions are deployed, but their required secrets and exact allowed origin are not configured; Production functions remain untouched.
+- A separate test project now exists and contains the 32-migration baseline. Auth/MFA, admin RPC reads, support workflows, automatic allocation and daily accrual calculations have been checked; real investor financial workflows remain gated by Draft divisions, and device push delivery awaits a subscribed test device.
+- The M-Pesa STK Push Edge Function is intentionally not configured: no MPESA provider secrets or exact allowed origin have been added. Web-push credentials are stored in Vault and the push delivery function is deployed only to the test project.
 - The private `investor-documents` bucket is configured on the test project; Production Storage remains unchanged.
-- No daily accrual scheduler is configured.
+- The test-project daily accrual scheduler is active; the first scheduled run should be checked after 22:05 UTC.
 - Production's legacy admin helpers/policies and SECURITY DEFINER grants still need the reviewed security baseline and follow-on correction.
-- The M-Pesa code has not yet been deployed or sandbox-tested.
+- M-Pesa STK Push remains the deliberately deferred payment-provider integration; it has not been configured or sandbox-tested.
 - The latest GitHub repair branch has not been merged. Vercel's deployment status remains pending, and no successful production build has been confirmed.
 
 Until the database migration sequence, security controls, provider setup and staging tests are complete, do not enable real-money financial operations or publish the site.
