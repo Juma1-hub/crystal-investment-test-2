@@ -11,18 +11,18 @@ export default function InvestorReferralPanel() {
   const [code, setCode] = useState("");
   const [referrals, setReferrals] = useState<ReferralRow[]>([]);
   const [commissions, setCommissions] = useState<CommissionRow[]>([]);
-  const [notice, setNotice] = useState<"" | "Success" | "Failed">("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [link, setLink] = useState("");
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       const db = getSupabaseBrowserClient();
-      if (!db) { if (active) { setFailed(true); setLoading(false); } return; }
+      if (!db) { if (active) { setLoadError("The referral service is unavailable. Please sign in again."); setLoading(false); } return; }
       const { data: auth, error: authError } = await db.auth.getUser();
-      if (authError || !auth.user) { if (active) { setFailed(true); setLoading(false); } return; }
+      if (authError || !auth.user) { if (active) { setLoadError("Your session has expired. Please sign in again."); setLoading(false); } return; }
       const [profile, relationshipResult, commissionResult] = await Promise.all([
         db.from("investor_profiles").select("referral_code").eq("id", auth.user.id).maybeSingle(),
         db.from("referral_relationships").select("id,referred_investor_id,created_at").eq("referrer_id", auth.user.id).order("created_at", { ascending: false }),
@@ -30,12 +30,12 @@ export default function InvestorReferralPanel() {
       ]);
       if (!active) return;
       if (profile.error || relationshipResult.error || commissionResult.error) {
-        setFailed(true); setLoading(false); return;
+        setLoadError(`Referral information could not be loaded: ${profile.error?.message || relationshipResult.error?.message || commissionResult.error?.message}`); setLoading(false); return;
       }
       setCode(profile.data?.referral_code || "");
       setReferrals((relationshipResult.data || []) as ReferralRow[]);
       setCommissions((commissionResult.data || []) as CommissionRow[]);
-      setFailed(false); setLoading(false);
+      setLoadError(""); setLoading(false);
     };
     void load();
     return () => { active = false; };
@@ -55,13 +55,13 @@ export default function InvestorReferralPanel() {
   }, [commissions]);
 
   async function copy() {
-    if (!link) { setNotice("Failed"); return; }
-    try { await navigator.clipboard.writeText(link); setNotice("Success"); }
-    catch { setNotice("Failed"); }
+    if (!link) { setNotice("Your referral link is not available yet."); return; }
+    try { await navigator.clipboard.writeText(link); setNotice("Referral link copied."); }
+    catch { setNotice("Could not copy the referral link. Please copy it manually."); }
   }
 
   if (loading) return <div className="portal-card section-card referral-panel"><p className="portal-empty">Loading referral information…</p></div>;
-  if (failed) return <div className="portal-card section-card referral-panel"><h2>Referral programme</h2><p className="action-result failed" role="status">Failed</p></div>;
+  if (loadError) return <div className="portal-card section-card referral-panel"><h2>Referral programme</h2><p className="action-result failed" role="status">{loadError}</p></div>;
 
   return <div className="portal-card section-card referral-panel">
     <div className="card-heading"><div><span className="eyebrow">INVESTOR REFERRALS</span><h2>Referral programme</h2></div><Share2 size={22} /></div>
