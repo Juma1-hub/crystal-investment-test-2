@@ -4,12 +4,15 @@
 DO $migration$
 DECLARE
   v_definition text;
-  v_old text := 'coalesce(trim(o.risk_disclosure),'''')<>''''';
-  v_new text := 'coalesce(trim(o.risk_disclosure),'''')<>'''' and o.risk_disclosure not like ''REVIEW_REQUIRED:%''';
+  v_quote text := chr(39);
+  v_old text;
+  v_new text;
 BEGIN
+  v_old := 'coalesce(trim(o.risk_disclosure),' || v_quote || v_quote || ')<>' || v_quote || v_quote;
+  v_new := v_old || ' and o.risk_disclosure not like ' || v_quote || 'REVIEW_REQUIRED:%' || v_quote;
   SELECT pg_get_functiondef('public.admin_review_financial_request_v2(text,uuid,text,text)'::regprocedure)
   INTO v_definition;
-  IF position(v_old IN v_definition)=0 THEN
+  IF strpos(v_definition,v_old)=0 THEN
     RAISE EXCEPTION 'Expected risk-disclosure guard was not found; aborting safe migration';
   END IF;
   v_definition := replace(v_definition,v_old,v_new);
