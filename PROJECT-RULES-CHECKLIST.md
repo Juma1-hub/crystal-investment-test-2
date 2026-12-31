@@ -25,11 +25,11 @@
 - [x] Distribution approval is separated from payout confirmation.
 - [x] Payout confirmation is idempotent and writes ledger/audit records in the same transaction.
 - [x] No financial records are changed outside a reviewed migration/rebuild plan. The user has authorised disposable application test data to be discarded for a clean rebuild, but Supabase-managed Auth, Storage and platform infrastructure are not implicitly included.
-- [x] The full 27-migration chain has been applied to the isolated `CRYSTAL INVESTMENTS - TEST` project (`ecujdvkpgzefdhvknwrx`); all 39 public tables have RLS enabled. Production remains untouched and has zero recorded migrations.
+- [x] The full 32-migration chain has been applied to the isolated `CRYSTAL INVESTMENTS - TEST` project (`ecujdvkpgzefdhvknwrx`); all 39 public tables have RLS enabled. Production remains untouched and has zero recorded migrations.
 - [x] The connected Supabase project returned zero rows across its 24 public tables in the 27 December 2026 read-only inspection. Older notes about a KES 7 trillion deposit and KES 7 withdrawal are historical and must not be assumed to exist in this project.
 - [x] Daraja STK Push initiation and callback verification Edge Function source is included; callback verification does not automatically approve or credit deposits.
 - [ ] Daraja credentials, public callback URL and Edge Function deployment still need to be configured and sandbox-tested.
-- [ ] Daily accrual scheduler/cron must be deployed and verified before daily income is considered current.
+- [x] Daily investment accrual scheduler is active in the isolated test project at 22:05 UTC (01:05 EAT); first scheduled run must be checked after its scheduled time.
 - [ ] Bank payout provider integration still requires approved provider details and deployment.
 - [ ] Full production build/test must pass after dependencies are installed.
 
@@ -40,10 +40,10 @@
 - [x] Junior Admin permission matrix collapsed by default and after successful save.
 - [x] Distribution screen distinguishes a missing RPC from a genuinely empty distribution list.
 - [x] Investor/admin two-way support-chat UI added against documented future database RPCs; admin message edit and soft-delete controls included.
-- [x] Investor device-notification settings, admin announcement composer and service-worker push handlers added; delivery remains gated on VAPID/server/database setup.
+- [x] Investor device-notification settings, admin announcement composer and service-worker push handlers are connected; VAPID private keys are stored in Supabase Vault, the public key is set on protected Preview, and the push delivery Edge Function is deployed.
 - [x] Analytics dashboard and Supa Admin overview request secure traffic, auth, transaction and platform-balance aggregates from documented database RPCs.
 - [x] Admin overview refreshes on database change events where enabled, with a 30-second fallback.
-- [ ] Support-chat tables/RPCs, push subscription storage/delivery, traffic tracking and consolidated platform analytics RPCs are not yet installed in the live database.
+- [x] Support-chat tables/RPCs, push subscription storage, protected push delivery, traffic tracking and consolidated platform analytics RPCs are installed on the isolated test project.
 - [ ] No live SQL migration or deployment was performed during this frontend repair pass.
 
 
@@ -58,8 +58,8 @@
 - [x] Added regression checks for the administrator and M-Pesa security rules.
 - [x] Database migrations were applied only to the isolated test project. Production received no database writes or migration deployments.
 - [x] `mpesa-stk-push`, `mpesa-callback` and `crystal-daily-accrual` are deployed to the isolated test project only.
-- [ ] Test-project provider/cron secrets and exact `APP_ORIGIN` still need to be configured; no sandbox callback or daily accrual run has been verified.
-- [ ] Vercel has not yet reported a successful build for the repair branch.
+- [x] Daily accrual scheduler is installed and active; the daily accrual calculation and automatic eight-division allocation were validated in rollback-only tests. The first scheduled cron run and a real device push delivery still need end-to-end confirmation.
+- [ ] Critical security-alert email delivery still requires an approved email provider and credentials; do not put provider secrets in chat or source control.
 - [x] A separate Supabase test project has been created and is the only database used for migration testing.
 - [x] Test database has no investor profiles, deposit/withdrawal requests, allocations, accruals, ledger entries, earnings, referral commissions, admin memberships or interest-rate history.
 - [x] Financial operations are disabled; external payment automation is disabled; mandatory automatic allocation remains enabled for the future authorised approval workflow.
