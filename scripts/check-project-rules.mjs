@@ -36,6 +36,7 @@ const pushVaultMigration = fs.readFileSync(path.join(root, 'supabase/migrations/
 const securityEventMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310005_admin_security_event_ingestion.sql'), 'utf8');
 const disclosureGuardMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310006_block_unapproved_division_disclosures.sql'), 'utf8');
 const depositPauseMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310007_pause_deposits_until_divisions_approved.sql'), 'utf8');
+const adminMembershipScopeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310008_admin_membership_and_legacy_rpc_scope.sql'), 'utf8');
 const pushWorker = fs.readFileSync(path.join(root, 'supabase/functions/crystal-send-push/index.ts'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
@@ -139,6 +140,8 @@ const checks = [
   ['Admin notification composer invokes the protected push delivery worker', fs.readFileSync(path.join(root, 'components/AdminNotificationsManager.tsx'), 'utf8').includes('crystal-send-push')],
   ['Investor STK Push is disabled until its later integration phase', fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('M-Pesa STK Push (coming later)') && fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('No payment was initiated')],
   ['Investor statement and transaction history refresh from database changes', fs.readFileSync(path.join(root, 'components/InvestorStatement.tsx'), 'utf8').includes('crystal-investor-statement-live') && fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('crystal-investor-transactions')],
+  ['Admin membership RLS is limited to own membership or Supa Admin', adminMembershipScopeMigration.includes('Admins read own membership; Supa Admin reads all') && adminMembershipScopeMigration.includes('crystal_is_supa_admin_v2')],
+  ['Legacy broad-admin activity and conversation RPCs are not directly executable by authenticated users', adminMembershipScopeMigration.includes('REVOKE ALL ON FUNCTION public.admin_list_activity_feed()') && adminMembershipScopeMigration.includes('REVOKE ALL ON FUNCTION public.admin_list_conversation_history()') && adminMembershipScopeMigration.includes('REVOKE ALL ON FUNCTION public.is_crystal_admin()')],
 ];
 let failed = 0;
 for (const [label, ok] of checks) {
