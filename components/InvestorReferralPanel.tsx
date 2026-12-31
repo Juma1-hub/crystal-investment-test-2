@@ -38,7 +38,14 @@ export default function InvestorReferralPanel() {
       setLoadError(""); setLoading(false);
     };
     void load();
-    return () => { active = false; };
+    const db = getSupabaseBrowserClient();
+    const refresh = () => { if (active) void load(); };
+    const channel = db?.channel("crystal-investor-referrals")
+      .on("postgres_changes", { event: "*", schema: "public", table: "referral_relationships" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "referral_commissions" }, refresh)
+      .subscribe();
+    const timer = window.setInterval(refresh, 30000);
+    return () => { active = false; window.clearInterval(timer); if (db && channel) void db.removeChannel(channel); };
   }, []);
 
   useEffect(() => {
