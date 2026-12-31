@@ -31,16 +31,18 @@ export default function InvestorSupportInbox() {
   const [subject, setSubject] = useState("");
   const [draft, setDraft] = useState("");
   const [userId, setUserId] = useState("");
-  const [status, setStatus] = useState<"" | "Success" | "Failed">("");
+  const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const loadThreads = useCallback(async () => {
     const db = getSupabaseBrowserClient();
-    if (!db) { setLoading(false); return; }
-    const [{ data: auth }, { data, error }] = await Promise.all([db.auth.getUser(), db.rpc("investor_list_support_threads")]);
+    if (!db) { setStatus("The support service is unavailable. Please sign in again."); setLoading(false); return; }
+    const [{ data: auth, error: authError }, { data, error }] = await Promise.all([db.auth.getUser(), db.rpc("investor_list_support_threads")]);
     if (auth.user) setUserId(auth.user.id);
-    if (!error) setThreads((data || []) as Thread[]);
+    if (authError || !auth.user) setStatus("Your session has expired. Please sign in again.");
+    else if (error) setStatus(`Support conversations could not be loaded: ${error.message}`);
+    else { setThreads((data || []) as Thread[]); setStatus(""); }
     setLoading(false);
   }, []);
 
@@ -48,27 +50,35 @@ export default function InvestorSupportInbox() {
     const db = getSupabaseBrowserClient();
     if (!db || !threadId) return;
     const { data, error } = await db.rpc("investor_list_support_thread_messages", { p_thread_id: threadId });
-    if (error) { setStatus("Failed"); return; }
+    if (error) { setStatus(`Messages could not be loaded: ${error.message}`); return; }
     setMessages((data || []) as Message[]);
-    await db.rpc("investor_mark_support_thread_read", { p_thread_id: threadId });
+    const { error: readError } = await db.rpc("investor_mark_support_thread_read", { p_thread_id: threadId });
+    if (readError) setStatus(`Messages loaded, but the read status could not be updated: ${readError.message}`);
     await loadThreads();
   }, [loadThreads]);
 
   useEffect(() => {
     let active = true;
     void loadThreads();
-    const timer = window.setInterval(() => { if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); } }, 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    const db = getSupabaseBrowserClient();
+    const refresh = () => { if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); } };
+    const channel = db?.channel("crystal-investor-support-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "crystal_support_threads" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "crystal_support_thread_messages" }, refresh)
+      .subscribe();
+    const timer = window.setInterval(refresh, 30000);
+    return () => { active = false; window.clearInterval(timer); if (db && channel) void db.removeChannel(channel); };
   }, [loadThreads, loadMessages, selectedId]);
 
   async function createThread(event: React.FormEvent) {
     event.preventDefault();
     const db = getSupabaseBrowserClient();
-    if (!db || !subject.trim() || !draft.trim()) { setStatus("Failed"); return; }
+    if (!db) { setStatus("The support service is unavailable. Please sign in again."); return; }
+    if (!subject.trim() || !draft.trim()) { setStatus("Enter a subject and message before sending."); return; }
     setBusy(true); setStatus("");
     const { data, error } = await db.rpc("investor_create_support_thread", { p_subject: subject.trim(), p_message: draft.trim() });
     setBusy(false);
-    if (error || !data) { setStatus("Failed"); return; }
+    if (error || !data) { setStatus(`Your support request could not be created: ${error?.message || "No conversation ID was returned."}`); return; }
     setSubject(""); setDraft(""); setStatus("Success");
     const id = typeof data === "string" ? data : (data as any).id;
     await loadThreads();
@@ -78,11 +88,12 @@ export default function InvestorSupportInbox() {
   async function sendReply(event: React.FormEvent) {
     event.preventDefault();
     const db = getSupabaseBrowserClient();
-    if (!db || !selectedId || !draft.trim()) { setStatus("Failed"); return; }
+    if (!db) { setStatus("The support service is unavailable. Please sign in again."); return; }
+    if (!selectedId || !draft.trim()) { setStatus("Enter a message before sending."); return; }
     setBusy(true); setStatus("");
     const { error } = await db.rpc("investor_send_support_message", { p_thread_id: selectedId, p_message: draft.trim() });
     setBusy(false);
-    if (error) { setStatus("Failed"); return; }
+    if (error) { setStatus(`Your reply could not be sent: ${error.message}`); return; }
     setDraft(""); setStatus("Success"); await loadMessages(selectedId);
   }
 
