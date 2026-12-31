@@ -37,12 +37,17 @@ useEffect(() => { void load(); }, [load]);
     const { data, error } = await db.rpc("admin_send_general_notification", {
       p_title: title.trim(), p_body: body.trim(), p_audience: "all_investors",
     });
-    setBusy(false);
-    if (error) { setNotice(`Announcement could not be queued: ${error.message}`); return; }
+    if (error) { setBusy(false); setNotice(`Announcement could not be queued: ${error.message}`); return; }
     const notificationId = String((data as any)?.notification_id || "");
     const queued = Number((data as any)?.queued_count ?? 0);
     if (!notificationId) { setBusy(false); setNotice("The announcement was not assigned a delivery ID. Please refresh and try again."); return; }
-    const { data: delivery, error: deliveryError } = await db.functions.invoke("crystal-send-push", { body: { notification_id: notificationId } });
+    let delivery: any = null;
+    let deliveryError: any = null;
+    try {
+      const result = await db.functions.invoke("crystal-send-push", { body: { notification_id: notificationId } });
+      delivery = result.data; deliveryError = result.error;
+    } catch (error) { deliveryError = error; }
+    setBusy(false);
     setTitle(""); setBody("");
     await load();
     if (deliveryError) setNotice(`Announcement is saved in the queue, but push delivery could not be completed: ${deliveryError.message}`);
