@@ -35,4 +35,4 @@ Sensitive administrator audit events now create protected security alerts automa
 
 ## Deployment scope
 
-The isolated test project has 32 recorded migrations, 39 public tables with RLS enabled, and four deployed Edge Functions: `mpesa-stk-push`, `mpesa-callback`, `crystal-daily-accrual` and `crystal-send-push`. Production database, functions, secrets and Storage remain untouched.
+The isolated test project has 33 recorded migrations, 39 public tables with RLS enabled, and four deployed Edge Functions: `mpesa-stk-push`, `mpesa-callback`, `crystal-daily-accrual` and `crystal-send-push`. Production database, functions, secrets and Storage remain untouched.
