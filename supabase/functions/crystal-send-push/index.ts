@@ -16,11 +16,8 @@ Deno.serve(async (request: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY") || "";
-  const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY") || "";
-  const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:support@crystalinvestments.co.ke";
   const authorization = request.headers.get("Authorization");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey || !authorization) {
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !authorization) {
     return json(503, { error: "Notification delivery is temporarily unavailable" });
   }
 
@@ -36,6 +33,10 @@ Deno.serve(async (request: Request) => {
   if (!/^[0-9a-f-]{36}$/i.test(notificationId)) return json(400, { error: "Invalid notification" });
 
   const service = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: vapidConfig, error: vapidError } = await service.rpc("crystal_get_push_vapid_config");
+  if (vapidError || !vapidConfig?.public_key || !vapidConfig?.private_key || !vapidConfig?.subject) {
+    return json(503, { error: "Secure web-push delivery keys are not configured" });
+  }
   // Atomically claim a queued notification. A repeated request for the same ID
   // must never send the same announcement to every device a second time.
   const { data: notification, error: notificationError } = await service
@@ -59,7 +60,7 @@ Deno.serve(async (request: Request) => {
     return json(503, { error: "Notification delivery is temporarily unavailable" });
   }
 
-  webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+  webpush.setVapidDetails(String(vapidConfig.subject), String(vapidConfig.public_key), String(vapidConfig.private_key));
   let delivered = 0;
   let failed = 0;
   const expired: string[] = [];

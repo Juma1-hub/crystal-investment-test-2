@@ -247,7 +247,12 @@ end $$;
 revoke all on function public.admin_set_investment_allocation_status(uuid,text) from public,anon;
 grant execute on function public.admin_set_investment_allocation_status(uuid,text) to authenticated;
 
-create or replace function public.admin_list_investment_allocations()
+-- This legacy RPC's OUT-column shape is replaced by the canonical 12-column
+-- definition in 202611130008. Drop the older production signature first so
+-- PostgreSQL can create the intermediate definition without a return-type error.
+drop function if exists public.admin_list_investment_allocations();
+
+create function public.admin_list_investment_allocations()
 returns table(id uuid,investor_id uuid,investor_email text,project_name text,amount numeric,currency text,status text,terms_reference text,created_at timestamptz,activated_at timestamptz)
 language sql security definer set search_path=''
 as $$

@@ -2,10 +2,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type RequestRow = {
   id: string; investor_id: string; amount: number; currency: string; status: string;
   created_at: string; reviewed_at: string | null; reviewed_by: string | null;
+  allocation_processed_at?: string | null;
   payment_method?: string | null; payment_reference?: string | null; sender_name?: string | null; provider_status?: string | null; provider_receipt?: string | null; provider_verified_at?: string | null;
   destination_details?: Record<string, unknown> | null;
   payout_provider_reference?: string | null; payout_confirmed_at?: string | null; review_note?: string | null;
@@ -26,6 +28,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     else { setRows((data || []) as RequestRow[]); setMessage(""); }
     setLoading(false);
   }, [kind]);
+  useAdminRealtimeRefresh(kind === "deposit" ? ["deposit_requests", "crystal_provider_payment_events"] : ["withdrawal_requests", "investor_ledger_entries"], () => { void load(); });
   useEffect(() => { void load(); }, [load]);
 
   async function review(row: RequestRow, status: "approved" | "rejected") {
@@ -34,82 +37,71 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     const note = window.prompt(status === "approved"
       ? `Enter the manual verification/review note for this ${label} request (at least 10 characters):`
       : `Enter the reason for rejecting this ${label} request (at least 10 characters):`);
-    if (!note || note.trim().length < 10) { setMessage("Failed"); return; }
+    if (!note || note.trim().length < 10) { setMessage("Please enter a review note of at least 10 characters. No change was made."); return; }
     if (!window.confirm(`Are you sure you want to ${verb} this ${label} request for ${row.currency} ${Number(row.amount).toLocaleString()}?`)) return;
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); return; }
+    if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage("Failed"); setBusyId(null); return;
+      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
     }
     const { error } = await db.rpc("admin_review_financial_request_v2", {
       p_request_type: kind, p_request_id: row.id, p_status: status, p_review_note: note.trim(),
     });
-    if (error) setMessage("Failed"); else setMessage("Success");
+    if (error) setMessage(`Request action could not be saved: ${error.message}`); else setMessage("Request action saved.");
     setBusyId(null);
     await load();
   }
 
   async function reconcileApprovedDeposit(row: RequestRow) {
     const note = window.prompt("Explain the evidence and reason for reconciling this previously approved deposit (at least 20 characters):");
-    if (!note || note.trim().length < 20) { setMessage("Failed"); return; }
+    if (!note || note.trim().length < 20) { setMessage("Please enter verification evidence of at least 20 characters. No change was made."); return; }
     if (!window.confirm(`Verify and complete the ledger posting and eight-division allocations for the previously approved KES ${Number(row.amount).toLocaleString()} deposit? This will not create a duplicate credit.`)) return;
-    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Failed"); return; }
+    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage("Failed"); setBusyId(null); return;
+      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
     }
     const { data, error } = await db.rpc("admin_reconcile_approved_deposit_v2", {
       p_request_id: row.id, p_reconciliation_note: note.trim(),
     });
-    if (error) setMessage("Failed"); else setMessage("Success");
+    if (error) setMessage(`Request action could not be saved: ${error.message}`); else setMessage("Request action saved.");
     setBusyId(null); await load();
   }
 
   async function confirmPayout(row: RequestRow) {
-    const reference = window.prompt("Enter the M-Pesa/bank transaction reference after independently confirming successful payment:");
-    if (!reference || reference.trim().length < 6) { setMessage("Failed"); return; }
+    const reference = window.prompt("Enter the payment provider or bank transaction reference after independently confirming successful payment:");
+    if (!reference || reference.trim().length < 6) { setMessage("Enter a payment reference of at least 6 characters. No change was made."); return; }
     const note = window.prompt("Describe how you verified the successful payout in the provider portal or bank statement (at least 20 characters):");
-    if (!note || note.trim().length < 20) { setMessage("Failed"); return; }
+    if (!note || note.trim().length < 20) { setMessage("Please enter verification evidence of at least 20 characters. No change was made."); return; }
     if (!window.confirm(`Confirm that KES ${Number(row.amount).toLocaleString()} was successfully paid to the investor?`)) return;
-    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Failed"); return; }
+    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage("Failed"); setBusyId(null); return;
+      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
     }
     const { error } = await db.rpc("admin_confirm_withdrawal_payout_manual", {
       p_withdrawal_id: row.id, p_provider_reference: reference.trim(), p_confirmation_note: note.trim(),
     });
-    if (error) setMessage("Failed"); else setMessage("Success");
+    if (error) setMessage(`Request action could not be saved: ${error.message}`); else setMessage("Request action saved.");
     setBusyId(null); await load();
   }
 
-  async function revokeTransaction(row: RequestRow) {
-    const reason = window.prompt("Enter the reason for reversing this specific transaction:");
-    if (!reason || reason.trim().length < 10) { setMessage("Failed"); return; }
-    if (!window.confirm("Reverse only this transaction? The original ledger entry will remain in the audit history.")) return;
-    const db = getSupabaseBrowserClient(); if (!db) { setMessage("Failed"); return; }
-    setBusyId(row.id); setMessage("");
-    const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage("Failed"); setBusyId(null); return; }
-    const { error } = await db.rpc("admin_reverse_financial_transaction_v2", { p_request_type: kind, p_request_id: row.id, p_reason: reason.trim() });
-    setBusyId(null); setMessage(error ? "Failed" : "Success"); await load();
-  }
 
   async function cancelApprovedWithdrawal(row: RequestRow) {
     const reason = window.prompt("Why is this approved payout being cancelled? (at least 10 characters):");
-    if (!reason || reason.trim().length < 10) { setMessage("Failed"); return; }
+    if (!reason || reason.trim().length < 10) { setMessage("Please enter a reason of at least 10 characters. No change was made."); return; }
     const db = getSupabaseBrowserClient(); if (!db) return;
     setBusyId(row.id); setMessage("");
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage("Failed"); setBusyId(null); return;
+      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
     }
     const { error } = await db.rpc("admin_cancel_approved_withdrawal", { p_withdrawal_id: row.id, p_reason: reason.trim() });
-    if (error) setMessage("Failed"); else setMessage("Success");
+    if (error) setMessage(`Request action could not be saved: ${error.message}`); else setMessage("Request action saved.");
     setBusyId(null); await load();
   }
 
@@ -127,7 +119,7 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     {loading ? <div className="admin-empty">Loading requests…</div> : rows.length === 0 ? <div className="admin-empty">No requests to display.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Request</th><th>Investor</th><th>Amount</th><th>{kind === "deposit" ? "Payment details" : "Withdrawal destination"}</th><th>Status</th><th>Submitted</th><th>Reviewed</th><th>Decision</th></tr></thead><tbody>{rows.map(row => {
       const isPending = ["pending", "submitted", "under review", "under_review", "processing"].includes(String(row.status).toLowerCase());
       const isApproved = String(row.status).toLowerCase() === "approved";
-      return <tr key={row.id}><td><small>{row.id}</small></td><td><small>{row.investor_id}</small></td><td><b>{row.currency} {Number(row.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></td><td>{kind === "deposit" ? <>{row.payment_method || "—"}<small>{row.payment_reference || "No reference"}{row.sender_name ? ` · ${row.sender_name}` : ""}{row.provider_status ? ` · Provider: ${row.provider_status}` : ""}{row.provider_receipt ? ` · Receipt: ${row.provider_receipt}` : ""}</small></> : <>{destination(row)}{row.payout_provider_reference && <small>Paid reference: {row.payout_provider_reference}</small>}</>}</td><td><span className={`admin-pill ${String(row.status || "").toLowerCase().replaceAll(" ", "-")}`}>{row.status}</span></td><td>{row.created_at ? new Date(row.created_at).toLocaleString() : "—"}</td><td>{row.reviewed_at ? new Date(row.reviewed_at).toLocaleString() : "—"}</td><td>{isPending ? <div className="admin-row-actions"><button className="admin-primary" type="button" disabled={!!busyId} onClick={() => void review(row, "approved")}>{busyId === row.id ? "Saving…" : <><CheckCircle2 size={14}/> Approve</>}</button><button className="admin-secondary" type="button" disabled={!!busyId} onClick={() => void review(row, "rejected")}><XCircle size={14}/> Reject</button></div> : kind === "deposit" && isApproved ? <div className="admin-row-actions"><button className="admin-primary" type="button" disabled={!!busyId} onClick={() => void reconcileApprovedDeposit(row)}>Verify / complete posting</button></div> : kind === "withdrawal" && isApproved ? <div className="admin-row-actions"><button className="admin-primary" type="button" disabled={!!busyId} onClick={() => void confirmPayout(row)}>Confirm payout</button><button className="admin-secondary" type="button" disabled={!!busyId} onClick={() => void cancelApprovedWithdrawal(row)}>Cancel</button></div> : ((kind === "deposit" && ["posted","completed","paid"].includes(String(row.status).toLowerCase())) || (kind === "withdrawal" && Boolean(row.payout_provider_reference))) ? <button className="admin-secondary" type="button" disabled={!!busyId} onClick={() => void revokeTransaction(row)}>Revoke</button> : "—"}</td></tr>;
+      return <tr key={row.id}><td><small>{row.id}</small></td><td><small>{row.investor_id}</small></td><td><b>{row.currency} {Number(row.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></td><td>{kind === "deposit" ? <>{row.payment_method || "—"}<small>{row.payment_reference || "No reference"}{row.sender_name ? ` · ${row.sender_name}` : ""}{row.provider_status ? ` · Provider: ${row.provider_status}` : ""}{row.provider_receipt ? ` · Receipt: ${row.provider_receipt}` : ""}</small></> : <>{destination(row)}{row.payout_provider_reference && <small>Paid reference: {row.payout_provider_reference}</small>}</>}</td><td><span className={`admin-pill ${String(row.status || "").toLowerCase().replaceAll(" ", "-")}`}>{row.status}</span></td><td>{row.created_at ? new Date(row.created_at).toLocaleString() : "—"}</td><td>{row.reviewed_at ? new Date(row.reviewed_at).toLocaleString() : "—"}</td><td>{isPending ? <div className="admin-row-actions"><button className="admin-primary" type="button" disabled={!!busyId} onClick={() => void review(row, "approved")}>{busyId === row.id ? "Saving…" : <><CheckCircle2 size={14}/> Approve</>}</button><button className="admin-secondary" type="button" disabled={!!busyId} onClick={() => void review(row, "rejected")}><XCircle size={14}/> Reject</button></div> : kind === "deposit" && isApproved && row.allocation_processed_at ? <span className="admin-pill active">Ledger posted · 8 divisions allocated</span> : kind === "deposit" && isApproved ? <div className="admin-row-actions"><button className="admin-primary" type="button" disabled={!!busyId} onClick={() => void reconcileApprovedDeposit(row)}>Verify / complete posting</button></div> : kind === "withdrawal" && isApproved ? <div className="admin-row-actions"><button className="admin-primary" type="button" disabled={!!busyId} onClick={() => void confirmPayout(row)}>Confirm payout</button><button className="admin-secondary" type="button" disabled={!!busyId} onClick={() => void cancelApprovedWithdrawal(row)}>Cancel</button></div> : ((kind === "deposit" && ["posted","completed","paid"].includes(String(row.status).toLowerCase())) || (kind === "withdrawal" && Boolean(row.payout_provider_reference))) ? <span title="A controlled, audited reversal workflow is not enabled yet.">Reversal unavailable</span> : "—"}</td></tr>;
     })}</tbody></table></div>}
   </section>;
 }

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Save, ShieldCheck, UserPlus, RefreshCw } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type AdminRow = { user_id: string; email: string; role: "Supa Admin" | "Junior Admin"; permissions: Record<string, boolean> | null; is_active: boolean };
 type Permission = { key: string; label: string; description: string; group: string };
@@ -36,11 +37,11 @@ export default function AdminRolesManager() {
   const selected = useMemo(() => rows.find(r => r.user_id === selectedId && r.role === "Junior Admin"), [rows, selectedId]);
   async function load(keepSelection = true) {
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); return; }
+    if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusy(true);
     const { data, error } = await db.rpc("admin_list_memberships");
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     const next = (data || []) as AdminRow[];
     setRows(next);
     const junior = keepSelection ? next.find(r => r.user_id === selectedId && r.role === "Junior Admin" && r.is_active) : undefined;
@@ -48,23 +49,24 @@ export default function AdminRolesManager() {
     setDraft(junior ? { ...(junior.permissions || {}) } : {});
     setMessage("");
   }
-  useEffect(() => { void load(false); }, []);
+    useAdminRealtimeRefresh(["crystal_admin_memberships"], () => { if (!selected || JSON.stringify(draft) === JSON.stringify(selected.permissions || {})) void load(); });
+useEffect(() => { void load(false); }, []);
   function toggle(key: string, value: boolean) { setDraft(prev => ({ ...prev, [key]: value })); }
   async function appoint() {
     const email = window.prompt("Enter the email address of an existing registered account to appoint as Junior Admin:");
     if (!email?.trim()) return;
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); return; }
+    if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusy(true);
     const { error } = await db.rpc("admin_set_membership", { p_email: email.trim().toLowerCase(), p_role: "Junior Admin", p_permissions: {} });
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     setMessage("Success");
     await load(false);
   }
   async function requireAal2(db: NonNullable<ReturnType<typeof getSupabaseBrowserClient>>) {
     const { data: assurance, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error || assurance?.currentLevel !== "aal2") { setMessage("Failed"); return false; }
+    if (error || assurance?.currentLevel !== "aal2") { setMessage(error?.message || "Administrator MFA verification (AAL2) is required."); return false; }
     return true;
   }
   async function changeRole(row: AdminRow) {
@@ -75,7 +77,7 @@ export default function AdminRolesManager() {
     setBusy(true);
     const { error } = await db.rpc("admin_set_membership", { p_email: row.email, p_role: nextRole, p_permissions: row.permissions || {} });
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     setMessage("Success"); await load(false);
   }
   async function removeAccess(row: AdminRow) {
@@ -85,21 +87,21 @@ export default function AdminRolesManager() {
     setBusy(true);
     const { error } = await db.rpc("admin_remove_membership", { p_user_id: row.user_id });
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     if (selectedId === row.user_id) { setSelectedId(""); setDraft({}); }
     setMessage("Success"); await load(false);
   }
   async function save() {
     if (!selected) return;
     const db = getSupabaseBrowserClient();
-    if (!db) { setMessage("Failed"); return; }
+    if (!db) { setMessage("Supabase connection is unavailable."); return; }
     const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage("Failed"); return; }
+    if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); return; }
     const payload = Object.fromEntries(permissions.map(p => [p.key, draft[p.key] === true]));
     setBusy(true);
     const { error } = await db.rpc("admin_update_junior_permissions", { p_user_id: selected.user_id, p_permissions: payload });
     setBusy(false);
-    if (error) { setMessage("Failed"); return; }
+    if (error) { setMessage(`Administrator action could not be completed: ${error.message}`); return; }
     setMessage("Success");
     await load(false);
     setSelectedId("");

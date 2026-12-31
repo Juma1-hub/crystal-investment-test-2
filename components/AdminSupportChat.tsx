@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type Thread = { id: string; subject: string; investor_name: string; investor_email: string; status: string; unread_count?: number; last_message?: string; updated_at?: string };
 type Message = { id: string; sender_id: string; sender_role: string; message: string; created_at: string; edited_at?: string | null; deleted_at?: string | null };
@@ -38,12 +39,18 @@ export default function AdminSupportChat() {
 
   const loadThreads = useCallback(async () => {
     const db = getSupabaseBrowserClient();
-    if (!db) { setLoading(false); return; }
+    if (!db) {
+      setServiceReady(false);
+      setNotice("The Supabase connection is unavailable. Check the test environment configuration and retry.");
+      setLoading(false);
+      return;
+    }
     const [{ data: userData }, { data, error }] = await Promise.all([db.auth.getUser(), db.rpc("admin_list_support_threads")]);
     if (userData.user) setUserId(userData.user.id);
     if (error) {
       setServiceReady(false);
-      setNotice("Failed");
+      setThreads([]);
+      setNotice(`Support inbox could not load: ${error.message}`);
     } else {
       setServiceReady(true); setThreads((data || []) as Thread[]); setNotice("");
     }
@@ -54,21 +61,22 @@ export default function AdminSupportChat() {
     const db = getSupabaseBrowserClient();
     if (!db || !threadId) return;
     const { data, error } = await db.rpc("admin_list_support_thread_messages", { p_thread_id: threadId });
-    if (error) { setNotice("Failed"); return; }
+    if (error) { setNotice(`Support request failed: ${error.message}`); return; }
     setMessages((data || []) as Message[]);
     const { error: readError } = await db.rpc("admin_mark_support_thread_read", { p_thread_id: threadId });
-    if (readError) setNotice("Failed");
+    if (readError) setNotice(`Conversation read status could not be saved: ${readError.message}`);
     await loadThreads();
   }, [loadThreads]);
 
   useEffect(() => {
-    let active = true;
     void loadThreads();
-    const timer = window.setInterval(() => {
-      if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); }
-    }, 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    if (selectedId) void loadMessages(selectedId);
   }, [loadThreads, loadMessages, selectedId]);
+
+  useAdminRealtimeRefresh(["crystal_support_thread_messages"], () => {
+    void loadThreads();
+    if (selectedId) void loadMessages(selectedId);
+  });
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
@@ -77,7 +85,7 @@ export default function AdminSupportChat() {
     setBusy(true); setNotice("");
     const { error } = await db.rpc("admin_send_support_reply", { p_thread_id: selectedId, p_message: draft.trim() });
     setBusy(false);
-    if (error) { setNotice("Failed"); return; }
+    if (error) { setNotice(`Support request failed: ${error.message}`); return; }
     setDraft(""); setNotice("Success"); await loadMessages(selectedId);
   }
 
@@ -88,7 +96,7 @@ export default function AdminSupportChat() {
     setBusy(true);
     const { error } = await db.rpc("admin_update_support_thread_message", { p_message_id: message.id, p_message: next.trim() });
     setBusy(false);
-    if (error) { setNotice("Failed"); return; }
+    if (error) { setNotice(`Support message action failed: ${error.message}`); return; }
     await loadMessages(selectedId);
   }
 
@@ -98,14 +106,14 @@ export default function AdminSupportChat() {
     setBusy(true);
     const { error } = await db.rpc("admin_soft_delete_support_thread_message", { p_message_id: message.id });
     setBusy(false);
-    if (error) { setNotice("Failed"); return; }
+    if (error) { setNotice(`Support message could not be removed: ${error.message}`); return; }
     await loadMessages(selectedId);
   }
 
   return <section className="admin-panel support-admin-chat">
     <div className="admin-panel-head"><div><h3>Investor support conversations</h3><p>Two-way support messaging. Messages sent by your support team appear on the right; investor messages appear on the left.</p></div><span className="admin-pill">{unreadTotal} unread</span></div>
     {notice && <p className="admin-help" role="status">{notice}</p>}
-    {!serviceReady ? <div className="admin-empty">Chat interface prepared. Secure message storage, read receipts and real-time delivery must be installed in Supabase before conversations can be displayed or sent.</div> : <div className="support-chat-layout admin-support-chat-layout">
+    {!serviceReady ? <div className="admin-empty">The support conversation list could not be loaded. Check the error above, then retry. <button type="button" className="admin-secondary" onClick={() => { setLoading(true); void loadThreads(); }}>Retry</button></div> : <div className="support-chat-layout admin-support-chat-layout">
       <aside className="support-thread-list"><div className="support-thread-list-head"><b>Investor inbox</b><button type="button" className="admin-secondary" onClick={() => void loadThreads()} disabled={busy}>Refresh</button></div>
         {loading ? <p className="admin-empty">Loading conversations…</p> : threads.length === 0 ? <p className="admin-empty">No support conversations yet.</p> : threads.map(thread => <button type="button" key={thread.id} className={`support-thread-item ${selectedId === thread.id ? "active" : ""}`} onClick={() => { setSelectedId(thread.id); void loadMessages(thread.id); }}><b>{thread.investor_name || "Investor"}</b><small>{thread.subject}</small><small>{thread.last_message || thread.status}</small>{Number(thread.unread_count || 0) > 0 && <span className="support-unread-badge">{thread.unread_count}</span>}</button>)}
       </aside>

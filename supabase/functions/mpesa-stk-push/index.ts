@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
 const corsHeaders = (origin: string | null) => ({
-  "access-control-allow-origin": Deno.env.get("APP_ORIGIN") || origin || "*",
+  "access-control-allow-origin": Deno.env.get("APP_ORIGIN") || "null",
   "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
   "access-control-allow-methods": "POST, OPTIONS",
   "access-control-max-age": "86400",
@@ -25,8 +25,9 @@ const timestamp = () => {
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   const allowedOrigin = Deno.env.get("APP_ORIGIN");
+  if (!allowedOrigin) return json({ error: "Payment endpoint origin is not configured." }, 503, origin);
+  if (!origin || origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403, origin);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
-  if (allowedOrigin && origin && origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403, origin);
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
   const authorization = req.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401, origin);

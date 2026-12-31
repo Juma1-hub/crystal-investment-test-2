@@ -443,7 +443,7 @@ values('investor-documents','investor-documents',false,10485760,array['applicati
 on conflict(id) do update set public=false,file_size_limit=10485760,allowed_mime_types=array['application/pdf','image/jpeg','image/png'];
 
 alter table public.investor_documents enable row level security;
-alter table storage.objects enable row level security;
+-- Supabase manages RLS on storage.objects; do not alter its platform-owned table here.
 drop policy if exists "Investors read own documents" on public.investor_documents;
 drop policy if exists "Investors submit own documents" on public.investor_documents;
 drop policy if exists "Admins read investor documents" on public.investor_documents;
@@ -1012,7 +1012,7 @@ end $$;
 -- 6. Interest rates take effect at the exact save timestamp. The supplied timestamp is
 -- intentionally ignored so clients cannot backdate or defer a rate change.
 create or replace function public.admin_set_global_interest_rate(
-  p_annual_rate numeric,p_day_count_basis integer,p_effective_at timestamptz
+  p_annual_rate numeric,p_day_count_basis integer,p_effective_at timestamptz default now()
 ) returns uuid language plpgsql security definer set search_path=''
 as $$
 declare v_id uuid; v_effective_at timestamptz:=clock_timestamp();

@@ -1,6 +1,6 @@
 # CRYSTAL INVESTMENTS — controlled staging test plan
 
-Run these tests only on a protected Vercel Preview deployment connected to a restored staging/clone database. Do not use real investor money or alter the live database during this test pass.
+Run these tests only on a protected Vercel Preview deployment connected to the isolated Supabase test project `CRYSTAL INVESTMENTS - TEST` (`ecujdvkpgzefdhvknwrx`). Its 35-migration baseline is installed. Do not use real investor money or alter the Production database during this test pass.
 
 ## A. Access and security
 
@@ -23,8 +23,11 @@ Run these tests only on a protected Vercel Preview deployment connected to a res
 
 ## C. Divisions and deposit approval
 
-1. Apply migrations 24, 25 and 26 to the staging clone in order, then run all matching verification SQL.
-2. Confirm exactly eight canonical divisions are Active, KES-only, and each has a terms version and non-empty risk disclosure.
+1. Confirm the test project's migration history contains all 35 migrations; do not reapply them. Run the matching read-only verification SQL and confirm the administrator correction's prerequisite guard is satisfied.
+2. Confirm exactly eight canonical divisions exist, all are `Draft`, KES-only, and retain the `REVIEW_REQUIRED:` marker. Confirm `financial_operations_enabled=false` and both public division RPCs return zero rows.
+
+3. Verify Admin Dashboard access requires AAL2; test Supa Admin and Junior Admin permissions, platform settings, interest rates, audit history, security-alert review, notification queue and realtime refresh. Confirm the dashboard never treats a queued notification as delivered.
+4. Before testing a deposit-approval scenario, create a dedicated test Supa Admin with AAL2 and use only test data. If activation logic must be exercised, use explicitly simulated test disclosures in this isolated project only, then return the divisions to Draft. Never copy test activation to Production.
 3. Submit a new KES 800.00 bank-transfer/manual-reference deposit from a staging investor using a unique client request ID.
 4. Confirm the request appears in the admin Deposit approvals queue and is not credited before approval.
 5. As an authorised admin with AAL2, approve it with a meaningful review note.
@@ -48,7 +51,7 @@ Run these tests only on a protected Vercel Preview deployment connected to a res
 ## E. Earnings, referrals and reporting
 
 1. Confirm the effective annual rate and day-count basis are present in the rate history.
-2. Configure the Vault-backed pg_cron job on staging using `supabase/schedules/README.md`; confirm it runs at 01:05 EAT.
+2. Confirm the active Vault-free database `pg_cron` job `crystal-daily-investment-accrual` runs at 01:05 EAT (22:05 UTC); inspect `cron.job` and `cron.job_run_details` after its first scheduled run.
 3. Invoke the daily accrual worker using service-role credentials in staging for a completed Kenya-local day. Confirm one accrual per active allocation/day and no duplicate rows on retry.
 4. Confirm an authenticated investor cannot invoke the daily accrual worker/RPC.
 5. Confirm rate changes use their exact effective timestamp and daily accrual segments split correctly around an intraday rate change.
@@ -67,4 +70,4 @@ Run these tests only on a protected Vercel Preview deployment connected to a res
 - No test operation modifies live financial records.
 - Full Next.js production build and PostgreSQL migration tests pass before live deployment.
 
-Automatic M-Pesa deposit approval and automatic withdrawal payout are separate payment-integration tasks. Keep them disabled until their provider adapters, verified callbacks, idempotency and sandbox tests pass.
+M-Pesa STK Push initiation remains intentionally disabled for this phase. Manual deposit review and verified payout workflows remain active; STK Push is the only payment-provider integration deferred to the next phase. Push notifications require a subscribed test device for an end-to-end delivery check.

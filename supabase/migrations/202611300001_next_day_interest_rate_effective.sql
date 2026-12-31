@@ -1,5 +1,5 @@
--- CRYSTAL INVESTMENTS — enforce the agreed next-day interest-rate effective date.
--- A new annual rate begins at 00:00 Africa/Nairobi on the calendar day after it is saved.
+-- CRYSTAL INVESTMENTS — make a saved interest-rate change effective immediately.
+-- Legacy filename retained to preserve migration ordering; the effective behavior is immediate.
 -- The database clock is authoritative; client timestamps cannot backdate or accelerate a rate.
 -- Existing rate-history and daily-accrual rows are preserved.
 
@@ -18,7 +18,7 @@ end $$;
 create or replace function public.admin_set_global_interest_rate(
   p_annual_rate numeric,
   p_day_count_basis integer,
-  p_effective_at timestamptz
+  p_effective_at timestamptz default now()
 ) returns uuid
 language plpgsql
 security definer
@@ -38,11 +38,8 @@ begin
     raise exception 'Invalid annual rate or day-count basis';
   end if;
 
-  -- Calculate next midnight in Kenya on the server, ignoring the supplied client timestamp.
-  v_effective_at := (
-    date_trunc('day', timezone('Africa/Nairobi', clock_timestamp()))
-    + interval '1 day'
-  ) at time zone 'Africa/Nairobi';
+  -- Apply the new rate from the exact server-side save time. Ignore client timestamps.
+  v_effective_at := clock_timestamp();
 
   insert into public.crystal_interest_rate_history(
     annual_rate, day_count_basis, effective_at, created_by
@@ -60,7 +57,7 @@ begin
       'annual_rate', p_annual_rate,
       'day_count_basis', p_day_count_basis,
       'effective_at', v_effective_at,
-      'timing', 'following_kenya_calendar_day'
+      'timing', 'immediate_at_server_save_timestamp'
     )
   );
 

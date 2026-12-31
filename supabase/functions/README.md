@@ -1,47 +1,38 @@
 # Supabase Edge Functions
 
-## M-Pesa STK Push
+## M-Pesa STK Push — deliberately deferred
 
-Set `APP_ORIGIN` to the exact deployed frontend origin (for example, `https://your-domain.example`) to restrict browser CORS. The function manually validates the investor JWT through Supabase Auth.
+The `mpesa-stk-push` function remains in the isolated test project but is not configured for use in this phase. The investor deposit form disables STK Push and clearly explains that it will be integrated later. No `MPESA_*` credentials or live provider calls are configured.
 
-Deploy:
+When the next phase is approved, configure the exact `APP_ORIGIN`, sandbox Daraja credentials and public callback URL in the Supabase Edge Function Secrets panel. Never put provider credentials in browser variables, Git or chat. Sandbox callback tests must verify Daraja query results, amount, phone, currency, checkout/merchant references and idempotency before any live use. A verified callback must not automatically approve or credit a deposit.
 
-```bash
-supabase functions deploy mpesa-stk-push
-supabase functions deploy mpesa-callback --no-verify-jwt
-```
+## Daily investment interest accrual
 
-Configure secrets in the Supabase project (never in the browser or repository):
+The active scheduler is database-native `pg_cron`, not an HTTP Edge Function call.
 
-- `MPESA_ENV` — `sandbox` first; use `production` only after successful sandbox and live-provider approval.
-- `MPESA_CONSUMER_KEY`
-- `MPESA_CONSUMER_SECRET`
-- `MPESA_SHORTCODE`
-- `MPESA_PASSKEY`
-- `MPESA_TRANSACTION_TYPE` — normally `CustomerPayBillOnline`; use the provider-approved type for the shortcode.
-- `MPESA_CALLBACK_URL` — public HTTPS URL `https://<project-ref>.supabase.co/functions/v1/mpesa-callback`.
+- Job: `crystal-daily-investment-accrual`
+- Schedule: `5 22 * * *` (22:05 UTC / 01:05 Africa/Nairobi)
+- Runs as the trusted `postgres` cron role and sets the service-role JWT claim only within the scheduled command before calling `public.crystal_accrue_all_daily_earnings()`.
+- Processes the previous completed Kenya-local day and is idempotent per allocation/day.
+- The job is active in the isolated test project only. Production has not been modified.
 
-The STK function authenticates the investor's Supabase JWT, creates a pending KES deposit request through the authenticated RPC, and asks Daraja to send a prompt. It never credits an account.
+See `supabase/schedules/README.md` for read-only verification queries. The first scheduled run should be checked after its next scheduled time.
 
-The callback function is public because Safaricom must reach it. It does not trust callback payload alone: it queries Daraja for the CheckoutRequestID, compares the query result with callback metadata and the pending request, then records a provider verification event. It deliberately leaves the deposit pending; the current live financial approval workflow remains paused until the unresolved historical ledger records are reconciled and the complete eight-division workflow is installed. A verified payment is not automatically an approved deposit.
+The legacy `crystal-daily-accrual` Edge Function remains deployed as a protected fallback and is not the active scheduler. Do not expose service-role credentials or cron secrets in the frontend.
 
-## Daily interest accrual
+## Investor web-push notifications
 
-Deploy:
+The `crystal-send-push` Edge Function is deployed to the isolated test project with JWT verification enabled. It requires a verified Supa Admin session with AAL2, atomically claims a queued notification, sends to active device subscriptions, disables expired endpoints and writes delivered/failed counts back to the database.
 
-```bash
-supabase functions deploy crystal-daily-accrual --no-verify-jwt
-```
+- The VAPID public key is configured only as `NEXT_PUBLIC_VAPID_PUBLIC_KEY` on the protected Vercel Preview branch.
+- VAPID private material and subject are stored in Supabase Vault.
+- The service-role-only RPC `crystal_get_push_vapid_config()` exposes those values only to the trusted Edge Function.
+- No push subscription has yet been registered from a test device, so a real device delivery has not been confirmed.
 
-Set a long, random `CRON_SECRET` as a Supabase Edge Function secret. Schedule a POST request once daily at 21:05 UTC (00:05 in Kenya) to:
+## Security-alert email
 
-`https://<project-ref>.supabase.co/functions/v1/crystal-daily-accrual`
+Sensitive administrator audit events now create protected security alerts automatically. Email delivery to the Supa Admin still requires an approved email provider (for example, a configured transactional email service) and its private credentials. Do not claim an alert email was sent until provider delivery is verified.
 
-Send header `x-cron-secret: <your-secret>`. The function calls the service-role-only `crystal_accrue_all_daily_earnings()` RPC for the last completed Kenya-local day. Do not put the service-role key or cron secret in the frontend. Do not call the accrual RPC from an investor page.
+## Deployment scope
 
-## Not included / not activated
-
-- No bank payout provider adapter is included.
-- No automated deposit approval/ledger posting is enabled.
-- Automatic distribution payout requires a separately deployed trusted payout adapter and a verified provider capability record.
-- Manual distribution payout confirmation requires an administrator with the distribution permission and AAL2, plus independent provider-side verification.
+The isolated test project has 35 recorded migrations, 39 public tables with RLS enabled, and four deployed Edge Functions: `mpesa-stk-push`, `mpesa-callback`, `crystal-daily-accrual` and `crystal-send-push`. Production database, functions, secrets and Storage remain untouched.

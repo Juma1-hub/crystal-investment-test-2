@@ -48,24 +48,18 @@ create unique index if not exists withdrawal_payout_provider_reference_uidx
   on public.withdrawal_requests(lower(payout_provider_reference))
   where payout_provider_reference is not null;
 
--- Activate the eight agreed divisions for the unpublished test site. The disclosures are
--- retained and normalized from the earlier REVIEW_REQUIRED seed marker. No money is moved.
+-- Regulatory hold: the eight divisions remain Draft until CRYSTAL INVESTMENTS
+-- has received and confirmed the required legal/regulatory approvals. A test database
+-- is not permission to activate investment products or accept live funds.
 update public.investment_opportunities
-set status='Active',
+set status='Draft',
     terms_version=coalesce(nullif(trim(terms_version),''),'v1'),
-    risk_disclosure=case when trim(coalesce(risk_disclosure,''))='' then case division
-      when 'Energy & Petroleum' then 'Energy price, regulation, environmental, project execution and counterparty risks.'
-      when 'Agriculture & Agribusiness' then 'Weather, biological, commodity-price, logistics and operational risks.'
-      when 'Real Estate & Infrastructure' then 'Construction, valuation, liquidity, occupancy, financing and regulatory risks.'
-      when 'Mining & Minerals' then 'Geological, commodity-price, licensing, environmental and operational risks.'
-      when 'Shipping & Logistics' then 'Fuel, freight-rate, counterparty, geopolitical and operational risks.'
-      when 'Technology & Innovation' then 'Technology obsolescence, cybersecurity, execution, concentration and valuation risks.'
-      when 'Global Markets & Securities' then 'Market, currency, custody, liquidity, issuer and cross-border regulatory risks.'
-      else 'Due diligence, valuation, integration, liquidity and counterparty risks.' end
-      else regexp_replace(
-        regexp_replace(risk_disclosure,'^REVIEW_REQUIRED:[[:space:]]*',''),
-        '[.] Supa Admin must approve the transaction-specific disclosure before activation[.]$',''
-      ) end,
+    risk_disclosure=case
+      when coalesce(risk_disclosure,'') like 'REVIEW_REQUIRED:%' then risk_disclosure
+      else 'REVIEW_REQUIRED: ' ||
+        coalesce(nullif(trim(risk_disclosure),''),'Supa Admin must enter and approve the transaction-specific risk disclosure') ||
+        ' Supa Admin must approve the transaction-specific disclosure after legal/regulatory clearance.'
+    end,
     supported_currencies=array['KES']::text[],
     currency='KES',
     updated_at=now()
@@ -76,8 +70,8 @@ where division in (
 );
 
 insert into public.crystal_admin_audit_log(actor_id,action,target_type,target_id,details)
-select null,'investment_division_activated_for_test','investment_opportunity',o.id::text,
-       jsonb_build_object('division',o.division,'status','Active','reason','User-approved test-site activation; site publication remains separately gated')
+select null,'investment_division_kept_draft_pending_legal_review','investment_opportunity',o.id::text,
+       jsonb_build_object('division',o.division,'status','Draft','reason','Legal and regulatory approval remains outstanding')
 from public.investment_opportunities o
 where o.division in (
   'Energy & Petroleum','Agriculture & Agribusiness','Real Estate & Infrastructure',
