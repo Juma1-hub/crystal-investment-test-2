@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useAdminRealtimeRefresh } from "@/lib/useAdminRealtimeRefresh";
 
 type Thread = { id: string; subject: string; investor_name: string; investor_email: string; status: string; unread_count?: number; last_message?: string; updated_at?: string };
 type Message = { id: string; sender_id: string; sender_role: string; message: string; created_at: string; edited_at?: string | null; deleted_at?: string | null };
@@ -63,13 +64,14 @@ export default function AdminSupportChat() {
   }, [loadThreads]);
 
   useEffect(() => {
-    let active = true;
     void loadThreads();
-    const timer = window.setInterval(() => {
-      if (active) { void loadThreads(); if (selectedId) void loadMessages(selectedId); }
-    }, 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    if (selectedId) void loadMessages(selectedId);
   }, [loadThreads, loadMessages, selectedId]);
+
+  useAdminRealtimeRefresh(["crystal_support_thread_messages"], () => {
+    void loadThreads();
+    if (selectedId) void loadMessages(selectedId);
+  });
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
