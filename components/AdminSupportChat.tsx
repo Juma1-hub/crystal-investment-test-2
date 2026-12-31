@@ -39,7 +39,12 @@ export default function AdminSupportChat() {
 
   const loadThreads = useCallback(async () => {
     const db = getSupabaseBrowserClient();
-    if (!db) { setLoading(false); return; }
+    if (!db) {
+      setServiceReady(false);
+      setNotice("The Supabase connection is unavailable. Check the test environment configuration and retry.");
+      setLoading(false);
+      return;
+    }
     const [{ data: userData }, { data, error }] = await Promise.all([db.auth.getUser(), db.rpc("admin_list_support_threads")]);
     if (userData.user) setUserId(userData.user.id);
     if (error) {
