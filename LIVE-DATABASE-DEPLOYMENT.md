@@ -59,20 +59,20 @@ The repository migrations were compared with the Production schema read-only, th
 7. Follow-on migrations `202612270003` and `202612270004` prevent public RPCs from exposing Draft divisions and revoke unsafe authenticated INSERT/DELETE/TRUNCATE grants on `investor_profiles`. `202612270005` preserves mandatory automatic equal allocations while external payment automation remains disabled. `202612270006` consolidates investor/admin read policies; `202612270007` preserves original allocation contributions after principal reductions.
 8. Admin Dashboard migrations `202612300001` through `202612300004` add the protected snapshot, audit and notification history APIs, the private security-alert inbox, full platform-settings persistence, ledger-derived investor summaries, Junior Admin security-alert permissions, and public delivery of approved support/contact fields saved in the admin settings form.
 
-The repository migration chain is not recorded in Supabase migration history. Do not treat any migration as applied merely because its tables or functions exist. Do not run the entire historical chain from the beginning against the existing schema without a reconciled baseline plan.
+The repository migration chain is recorded in Supabase migration history. Do not treat any migration as applied merely because its tables or functions exist. Do not run the entire historical chain from the beginning against the existing schema without a reconciled baseline plan.
 
 ## Isolated test project — 27 December 2026
 
 - Project: `CRYSTAL INVESTMENTS - TEST`.
 - Project ID: `ecujdvkpgzefdhvknwrx`; region EU North; status Active/healthy.
-- The full migration chain has been applied and recorded: 27 migrations.
+- The full migration chain has been applied and recorded: 32 migrations.
 - 39 public application tables exist and all 39 have RLS enabled.
 - The private `investor-documents` Storage bucket exists.
 - All eight canonical divisions are `Draft` and retain `REVIEW_REQUIRED:` disclosures; both public investment-division RPCs currently return zero rows.
 - `financial_operations_enabled=false`; external payment automation is disabled. The required automatic allocation mode is retained for the future authorised deposit-approval workflow.
-- Investor profiles, deposits, withdrawals, allocations, accruals, ledger entries, earnings, referral commissions, admin memberships and interest-rate history contain zero rows.
+- One test Auth user has an investor profile and active Supa Admin membership, one support conversation exists, and one test interest-rate history row exists. Deposit, withdrawal, allocation, accrual, ledger, earnings and referral commission transaction tables remain empty.
 - No Auth test users or daily accrual cron jobs have been created. Three Edge Functions (`mpesa-stk-push`, `mpesa-callback`, `crystal-daily-accrual`) are deployed to the test project, but provider/cron secrets and exact `APP_ORIGIN` are not configured, so sandbox and accrual execution tests remain outstanding.
-- Admin Dashboard service migrations add the protected platform snapshot, audit history, notification queue history, security-alert inbox, expanded platform settings and ledger-derived investor account summary. The security-alert inbox is empty until trusted event-ingestion is configured; critical-alert email delivery is not yet configured.
+- Admin Dashboard service migrations add the protected platform snapshot, audit history, notification queue history, security-alert inbox, expanded platform settings and ledger-derived investor account summary. Sensitive administrator audit events now automatically create protected security alerts. Critical-alert email delivery is not yet configured because no approved email provider credentials are available.
 - Production was not modified.
 
 ## Required database rebuild workflow
@@ -85,7 +85,7 @@ The repository migration chain is not recorded in Supabase migration history. Do
 6. Validate the eight-division allocation, KES-only transactions, immediate rate changes, intraday accrual segmentation, referral commission, withdrawal reservations, independent payout confirmation, administrator permissions, MFA, audit records, RLS isolation and idempotency.
 7. Review all SECURITY DEFINER functions, grants and RLS policies. Resolve critical security findings and document intentional public functions such as the public contact enquiry endpoint.
 8. Deploy Edge Functions only after the database schema they depend on is installed and verified. Keep M-Pesa in sandbox until provider credentials and callback tests are approved.
-9. Configure and verify the protected daily accrual scheduler. The current schedule is 22:05 UTC (01:05 East Africa Time), after the Kenya-local day has closed.
+9. Verify the active test-project daily accrual scheduler after its first 22:05 UTC (01:05 East Africa Time) run; do not copy it to Production without a reviewed deployment.
 10. Run the frontend project-rule checks, Cloudflare rate-limit tests, TypeScript/build checks and end-to-end staging acceptance tests.
 11. Present the exact production migration/rebuild plan and its effects for approval before any production database writes or resets.
 12. Keep the public site unpublished until legal/regulatory confirmations and the user's separate publication approval.
