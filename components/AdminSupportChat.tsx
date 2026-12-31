@@ -43,7 +43,8 @@ export default function AdminSupportChat() {
     if (userData.user) setUserId(userData.user.id);
     if (error) {
       setServiceReady(false);
-      setNotice("The support service is unavailable. Please refresh and check administrator support permissions.");
+      setThreads([]);
+      setNotice(`Support inbox could not load: ${error.message}`);
     } else {
       setServiceReady(true); setThreads((data || []) as Thread[]); setNotice("");
     }
@@ -105,7 +106,7 @@ export default function AdminSupportChat() {
   return <section className="admin-panel support-admin-chat">
     <div className="admin-panel-head"><div><h3>Investor support conversations</h3><p>Two-way support messaging. Messages sent by your support team appear on the right; investor messages appear on the left.</p></div><span className="admin-pill">{unreadTotal} unread</span></div>
     {notice && <p className="admin-help" role="status">{notice}</p>}
-    {!serviceReady ? <div className="admin-empty">Chat interface prepared. Secure message storage, read receipts and real-time delivery must be installed in Supabase before conversations can be displayed or sent.</div> : <div className="support-chat-layout admin-support-chat-layout">
+    {!serviceReady ? <div className="admin-empty">The support conversation list could not be loaded. Check the error above, then retry. <button type="button" className="admin-secondary" onClick={() => { setLoading(true); void loadThreads(); }}>Retry</button></div> : <div className="support-chat-layout admin-support-chat-layout">
       <aside className="support-thread-list"><div className="support-thread-list-head"><b>Investor inbox</b><button type="button" className="admin-secondary" onClick={() => void loadThreads()} disabled={busy}>Refresh</button></div>
         {loading ? <p className="admin-empty">Loading conversations…</p> : threads.length === 0 ? <p className="admin-empty">No support conversations yet.</p> : threads.map(thread => <button type="button" key={thread.id} className={`support-thread-item ${selectedId === thread.id ? "active" : ""}`} onClick={() => { setSelectedId(thread.id); void loadMessages(thread.id); }}><b>{thread.investor_name || "Investor"}</b><small>{thread.subject}</small><small>{thread.last_message || thread.status}</small>{Number(thread.unread_count || 0) > 0 && <span className="support-unread-badge">{thread.unread_count}</span>}</button>)}
       </aside>
