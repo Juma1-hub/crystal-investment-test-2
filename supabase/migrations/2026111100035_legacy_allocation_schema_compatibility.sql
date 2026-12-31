@@ -6,6 +6,12 @@
 begin;
 
 alter table public.investment_allocations
+  add column if not exists opportunity_id uuid references public.investment_opportunities(id) on delete restrict,
+  add column if not exists contribution_amount numeric(20,6),
+  add column if not exists economic_interest numeric(20,8),
+  add column if not exists approved_by uuid references auth.users(id) on delete set null,
+  add column if not exists terms_version text,
+  add column if not exists updated_at timestamptz not null default now(),
   add column if not exists project_name text,
   add column if not exists amount numeric(20,6),
   add column if not exists annual_rate numeric(8,4) not null default 0,
@@ -13,6 +19,17 @@ alter table public.investment_allocations
   add column if not exists terms_reference text,
   add column if not exists approved_at timestamptz,
   add column if not exists created_by uuid references auth.users(id);
+
+-- Backfill the original principal and compatibility timestamps without changing
+-- current principal, project labels, approval state, or existing ledger records.
+update public.investment_allocations
+set contribution_amount = coalesce(contribution_amount, amount),
+    terms_version = coalesce(terms_version, terms_reference),
+    updated_at = coalesce(updated_at, created_at)
+where contribution_amount is null or terms_version is null or updated_at is null;
+
+alter table public.investment_allocations
+  alter column contribution_amount set not null;
 
 update public.investment_allocations
 set amount = coalesce(amount, contribution_amount),
