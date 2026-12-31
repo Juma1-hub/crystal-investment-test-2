@@ -1,16 +1,37 @@
-# Daily accrual scheduler setup
+# Daily investment accrual schedule
 
-The daily earnings function is `supabase/functions/crystal-daily-accrual/index.ts`. It accepts only POST requests carrying the private `x-cron-secret` and calls the service-role-only `crystal_accrue_all_daily_earnings()` RPC.
+The isolated test project uses Supabase's database-native `pg_cron` scheduler. It calls the protected database accrual function directly; no Edge Function secret, service-role key or public HTTP endpoint is used by the scheduled job.
 
-## Configure secrets privately
+## Current test-project configuration
 
-1. Deploy the `crystal-daily-accrual` Edge Function.
-2. In Supabase **Edge Functions → Secrets**, set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and a long random `CRON_SECRET`. Never put these values in frontend variables, Git or chat.
-3. In Supabase Vault, create two secrets:
-   - `crystal_supabase_url` = the project URL.
-   - `crystal_cron_secret` = exactly the same random value used for the Edge Function `CRON_SECRET`.
-4. Confirm `pg_cron` and `pg_net` are available and `cron.timezone` is UTC.
-5. Review `202611250001_schedule_daily_accrual.sql` and run it once in the staging database. It creates one job at 22:05 UTC (01:05 East Africa Time), after the Kenya-local day has closed.
-6. Run `supabase/verification/VERIFY_DAILY_ACCRUAL_SCHEDULE.sql` and inspect `cron.job` and recent `net._http_response` results.
+- Job name: `crystal-daily-investment-accrual`
+- Schedule: `5 22 * * *` (22:05 UTC / 01:05 Africa/Nairobi)
+- Database role: `postgres`
+- Command sets the service-role JWT claim only inside the trusted cron execution, then calls `public.crystal_accrue_all_daily_earnings()`.
+- The accrual function processes the previous completed Kenya-local day and is idempotent for each allocation/day.
+- The job is active on the isolated test project only. Production has not been modified.
 
-The script does not replace or overwrite an existing job with the same name. Inspect any existing job before changing it. Apply to the live database only after the staging schedule and accrual results are verified and the user approves.
+## Verification
+
+Run:
+
+```sql
+select jobid, jobname, schedule, active, username
+from cron.job
+where jobname = 'crystal-daily-investment-accrual';
+
+select jobid, status, start_time, end_time, return_message
+from cron.job_run_details
+where jobid = (select jobid from cron.job where jobname = 'crystal-daily-investment-accrual')
+order by start_time desc
+limit 20;
+```
+
+The first scheduled run should be checked after 22:05 UTC. The job may correctly return zero accruals while all investment divisions remain Draft and there are no active allocations.
+
+## Safety
+
+- Do not enable the eight divisions until their terms and transaction-specific risk disclosures are approved.
+- Do not call the accrual function from an investor browser.
+- Do not copy this test job to Production until a separately reviewed production deployment is approved.
+- The legacy `crystal-daily-accrual` Edge Function remains deployed as a protected fallback; it is not the active scheduler.
