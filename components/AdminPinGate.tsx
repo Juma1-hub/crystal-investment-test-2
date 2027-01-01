@@ -47,7 +47,7 @@ export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
     setNotice(`Incorrect PIN. ${data?.attempts_remaining===undefined?"Please try again.":`${data.attempts_remaining} attempts remaining.`}`);
   }
 
-  if(configured===null&&!notice)return <main className="investor-shell"><section className="investor-main"><div className="portal-card">Checking administrator PIN…</div></section></main>;
+  if(configured===null)return <main className="investor-shell"><section className="investor-main"><div className="portal-card"><h2>Administrator PIN check unavailable</h2><p role="alert">{notice||"Checking administrator PIN…"}</p></div></section></main>;
   const isSetup=configured===false;
   return <main className="investor-shell"><section className="investor-main"><div className="portal-card" style={{maxWidth:560,margin:"8vh auto"}}>
     <span className="eyebrow">ADMINISTRATOR SECURITY</span>
