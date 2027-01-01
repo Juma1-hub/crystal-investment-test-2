@@ -59,7 +59,7 @@ Server-side configuration includes `SUPABASE_URL` (the Auth rewrite destination)
 ## Deployment checklist (complete before public testing)
 
 1. Add production secrets only in the hosting provider's encrypted environment settings; verify no secret is in Git history or browser bundles.
-2. Enable verified email, TOTP MFA, CAPTCHA and Auth rate limits in Supabase.
+2. Enable verified email, strong password protections, CAPTCHA and Auth rate limits in Supabase. Admin Console access is protected by the database-backed 8-digit PIN rather than an AAL2/TOTP challenge.
 3. Attach the domain to Cloudflare, enable proxy, managed WAF and DDoS protections, deploy `cloudflare/src/index.mjs` using `cloudflare/wrangler.toml.example`, and configure `ORIGIN_URL` for the Vercel origin.
 4. Set the same high-entropy origin token as Cloudflare `ORIGIN_TOKEN` and Vercel `CRYSTAL_EDGE_ORIGIN_TOKEN`; enable `CRYSTAL_REQUIRE_CLOUDFLARE_EDGE=true` only after the Worker route is confirmed working.
 5. Set `SUPABASE_URL` in the Vercel build/runtime environment to the actual Supabase project URL so the same-origin Auth rewrite can reach the correct backend.
