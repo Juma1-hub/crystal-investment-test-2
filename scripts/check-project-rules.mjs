@@ -46,6 +46,7 @@ const adminPinLockScopeMigration = fs.readFileSync(path.join(root, 'supabase/mig
 const adminPinSessionFixMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010007_admin_pin_session_binding_fix.sql'), 'utf8');
 const adminPinBootstrapMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010008_admin_pin_bootstrap_audit_fix.sql'), 'utf8');
 const adminPinBootstrapScopeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010009_admin_pin_bootstrap_audit_scope.sql'), 'utf8');
+const adminPinLockAuditOrderMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010010_admin_pin_lock_audit_order.sql'), 'utf8');
 const pushWorker = fs.readFileSync(path.join(root, 'supabase/functions/crystal-send-push/index.ts'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
@@ -132,6 +133,8 @@ const checks = [
   ['Administrator PIN is bcrypt-hashed, session-bound, expiring and rate-limited', adminPinMigration.includes('extensions.crypt') && adminPinMigration.includes('session_id') && adminPinMigration.includes("interval '15 minutes'") && adminPinMigration.includes('failed_attempts')],
   ['PIN setup cannot be used as an unthrottled reset or guessing endpoint', adminPinSetupMigration.includes('An administrator PIN is already set') && adminPinSetupMigration.includes('admin_console_pin_created')],
   ['Exiting the Admin Console locks the current PIN session', adminPinLockMigration.includes('admin_pin_lock') && fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('admin_pin_lock')],
+  ['Leaving the Admin Console locks the PIN on tab hide, page exit and internal navigation', ['visibilitychange','pagehide','document.addEventListener("click"','window.location.assign(destination.href)'].every(term=>fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes(term))],
+  ['PIN lock writes its audit event before deleting the unlocked session', adminPinLockAuditOrderMigration.indexOf("INSERT INTO public.crystal_admin_audit_log")>=0 && adminPinLockAuditOrderMigration.indexOf("DELETE FROM private.crystal_admin_pin_sessions")>adminPinLockAuditOrderMigration.indexOf("INSERT INTO public.crystal_admin_audit_log")],
   ['PIN lock RPC is restricted to active administrator accounts', adminPinLockScopeMigration.includes('crystal_admin_memberships') && adminPinLockScopeMigration.includes('is_active=true')],
   ['PIN unlock uses the same signed JWT session identifier consistently', adminPinSessionFixMigration.includes('auth.jwt()->>\'session_id\'') && !adminPinSessionFixMigration.includes('JOIN auth.sessions') && adminPinSessionFixMigration.includes('session_available')],
   ['Initial PIN audit event is allowed only for the active admin creating their own PIN', adminPinBootstrapMigration.includes("NEW.action='admin_console_pin_created'") && adminPinBootstrapMigration.includes('NEW.actor_id=v_user') && adminPinBootstrapMigration.includes('m.is_active=true') && adminPinBootstrapMigration.includes('PERFORM public.crystal_require_admin_mfa()')],
