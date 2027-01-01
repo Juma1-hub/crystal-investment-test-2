@@ -3,7 +3,9 @@ import {FormEvent,useEffect,useRef,useState} from "react";
 import {getSupabaseBrowserClient} from "@/lib/supabase";
 
 export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
-  const onVerifiedRef=useRef(onVerified);\n  onVerifiedRef.current=onVerified;\n  const [configured,setConfigured]=useState<boolean|null>(null);
+  const onVerifiedRef=useRef(onVerified);
+  onVerifiedRef.current=onVerified;
+  const [configured,setConfigured]=useState<boolean|null>(null);
   const [pin,setPin]=useState("");
   const [confirmPin,setConfirmPin]=useState("");
   const [notice,setNotice]=useState("");
