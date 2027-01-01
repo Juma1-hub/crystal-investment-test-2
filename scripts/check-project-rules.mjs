@@ -43,6 +43,7 @@ const adminPinMessageMigration = fs.readFileSync(path.join(root, 'supabase/migra
 const adminPinSetupMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010004_admin_pin_one_time_setup.sql'), 'utf8');
 const adminPinLockMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010005_admin_pin_lock_on_exit.sql'), 'utf8');
 const adminPinLockScopeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010006_admin_pin_lock_admin_scope.sql'), 'utf8');
+const adminPinSessionFixMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010007_admin_pin_session_binding_fix.sql'), 'utf8');
 const pushWorker = fs.readFileSync(path.join(root, 'supabase/functions/crystal-send-push/index.ts'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
@@ -130,6 +131,7 @@ const checks = [
   ['PIN setup cannot be used as an unthrottled reset or guessing endpoint', adminPinSetupMigration.includes('An administrator PIN is already set') && adminPinSetupMigration.includes('admin_console_pin_created')],
   ['Exiting the Admin Console locks the current PIN session', adminPinLockMigration.includes('admin_pin_lock') && fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('admin_pin_lock')],
   ['PIN lock RPC is restricted to active administrator accounts', adminPinLockScopeMigration.includes('crystal_admin_memberships') && adminPinLockScopeMigration.includes('is_active=true')],
+  ['PIN unlock uses the same signed JWT session identifier consistently', adminPinSessionFixMigration.includes('auth.jwt()->>\'session_id\'') && !adminPinSessionFixMigration.includes('JOIN auth.sessions') && adminPinSessionFixMigration.includes('session_available')],
   ['Legacy admin helper functions require a verified PIN unlock', adminPinCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.crystal_is_admin()') && adminPinCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.crystal_is_supa_admin()')],
   ['All protected admin RPC error messages use the PIN model', adminPinMessageMigration.includes('A verified administrator PIN and investor-management permission are required')],
   ['Admin role and financial UI no longer blocks on AAL2 client checks', !fs.readFileSync(path.join(root, 'components/AdminRolesManager.tsx'), 'utf8').includes('getAuthenticatorAssuranceLevel') && !financialUi.includes('getAuthenticatorAssuranceLevel')],
