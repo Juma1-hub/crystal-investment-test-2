@@ -12,7 +12,7 @@
 - [x] Annual rate save is effective at the exact server save timestamp; daily accrual function supports intraday rate splits and Kenya-local completed days.
 - [x] Investor dashboard displays latest recorded daily income and cumulative recorded daily income.
 - [x] Eight agreed investment divisions are seeded as Draft, KES-only, with `REVIEW_REQUIRED:` disclosures; activation and public visibility remain blocked pending legal/regulatory approval.
-- [x] Admin opportunity status changes use a permission-checked, MFA-protected, audited RPC.
+- [x] Admin opportunity status changes use a permission-checked, PIN-protected, audited RPC.
 - [x] Clear view controls for admin activity, audit, inbox and conversations affect only frontend display; they do not delete database records.
 - [x] Manual deposit approval atomically creates one ledger credit and eight equal division allocations.
 - [x] New deposit requests are blocked until all eight divisions are Active with approved transaction-specific risk disclosures; the Draft legal hold cannot be bypassed through the deposit RPC.
@@ -21,7 +21,7 @@
 - [x] Withdrawal approval reserves funds; payout confirmation separately posts a debit after provider reference and independent evidence are recorded.
 - [x] Admin role model uses `crystal_admin_memberships`; legacy helpers are compatibility wrappers in the migration.
 - [x] Junior Admin access remains permission-based and enforced by database functions/RLS.
-- [x] AAL2 remains required for sensitive admin actions.
+- [x] A database-verified 8-digit Admin PIN is required for sensitive admin actions.
 - [x] Direct authenticated financial table writes are revoked by the incremental migration.
 - [x] Manual and automatic modes are represented independently; manual is always enabled, eight-division allocation is automatic, and external payment automation is provider-gated.
 - [x] Distribution approval is separated from payout confirmation.

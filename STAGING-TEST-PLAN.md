@@ -6,7 +6,7 @@ Run these tests only on a protected Vercel Preview deployment connected to the i
 
 1. Keep Production `CRYSTAL_SITE_PUBLISHED=false`. Confirm public routes return 404 and public registration API `/auth/v1/signup` is blocked.
 2. Set Preview `CRYSTAL_SITE_PUBLISHED=true` only while Vercel Deployment Protection is enabled. Confirm the Preview URL requires authorised access.
-3. Confirm Supa Admin can sign in, enrol TOTP MFA and reach AAL2. Confirm sensitive admin actions fail without AAL2.
+3. Confirm Supa Admin can sign in and create an 8-digit PIN. Confirm protected admin actions fail before PIN unlock, and a successful PIN unlock permits only authorised actions.
 4. Confirm Junior Admins can access only the modules/permissions assigned to them; attempt direct RPC calls to unauthorised admin functions and expect denial.
 5. Create two investor accounts. Attempt to read or mutate the other investor's profile, deposits, withdrawals, KYC files, statements and earnings by changing IDs. All attempts must be denied.
 6. Confirm direct browser writes to ledger, allocations, earnings, payouts, admin membership and audit tables are denied.
@@ -26,11 +26,11 @@ Run these tests only on a protected Vercel Preview deployment connected to the i
 1. Confirm the test project's migration history contains all 35 migrations; do not reapply them. Run the matching read-only verification SQL and confirm the administrator correction's prerequisite guard is satisfied.
 2. Confirm exactly eight canonical divisions exist, all are `Draft`, KES-only, and retain the `REVIEW_REQUIRED:` marker. Confirm `financial_operations_enabled=false` and both public division RPCs return zero rows.
 
-3. Verify Admin Dashboard access requires AAL2; test Supa Admin and Junior Admin permissions, platform settings, interest rates, audit history, security-alert review, notification queue and realtime refresh. Confirm the dashboard never treats a queued notification as delivered.
-4. Before testing a deposit-approval scenario, create a dedicated test Supa Admin with AAL2 and use only test data. If activation logic must be exercised, use explicitly simulated test disclosures in this isolated project only, then return the divisions to Draft. Never copy test activation to Production.
+3. Verify Admin Dashboard access requires an 8-digit PIN; test Supa Admin and Junior Admin permissions, platform settings, interest rates, audit history, security-alert review, notification queue and realtime refresh. Confirm the dashboard never treats a queued notification as delivered.
+4. Before testing a deposit-approval scenario, create a dedicated test Supa Admin with an 8-digit PIN and use only test data. If activation logic must be exercised, use explicitly simulated test disclosures in this isolated project only, then return the divisions to Draft. Never copy test activation to Production.
 3. Submit a new KES 800.00 bank-transfer/manual-reference deposit from a staging investor using a unique client request ID.
 4. Confirm the request appears in the admin Deposit approvals queue and is not credited before approval.
-5. As an authorised admin with AAL2, approve it with a meaningful review note.
+5. As an authorised admin with a verified PIN, approve it with a meaningful review note.
 6. Confirm exactly one KES 800.00 ledger Credit exists for the deposit source ID.
 7. Confirm exactly eight active allocations exist for that deposit, each KES 100.00, and their sum is exactly KES 800.00.
 8. Confirm the deposit approval and allocation events appear in the audit log.
@@ -41,7 +41,7 @@ Run these tests only on a protected Vercel Preview deployment connected to the i
 
 1. Submit a KES 50.00 withdrawal request with valid M-Pesa or bank destination details.
 2. Confirm the request is pending and the available balance reflects the reservation.
-3. Approve it with AAL2 and a review note. Confirm no ledger Debit is posted and the request remains unpaid/approved.
+3. Approve it with a verified PIN and a review note. Confirm no ledger Debit is posted and the request remains unpaid/approved.
 4. Cancel a second approved unpaid request. Confirm its reservation is released and no ledger entry is created.
 5. For the first request, use a staging-only simulated payout reference and a detailed verification note. Confirm the payout through the separate admin action.
 6. Confirm the request becomes Paid, one KES 50.00 ledger Debit exists, the payout reference is unique, and principal/interest/unallocated cash reductions reconcile to KES 50.00.

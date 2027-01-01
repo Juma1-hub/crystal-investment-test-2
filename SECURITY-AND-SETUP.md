@@ -16,9 +16,14 @@
 - Financial/admin mutations run through narrow, audited database RPCs with explicit authorization checks. No direct client writes to ledger, earnings, allocations, payouts, role memberships, or audit records.
 - Test investor A cannot read or mutate investor B's records by changing IDs; test Junior Admins cannot call Super Admin actions by bypassing the UI.
 
-### 3. Authentication and administrator MFA
-- Supabase Auth is the only authentication/password/session/recovery system. Do not implement custom password hashing, session tokens, or password reset logic.
-- Require verified email, strong password policy, and TOTP MFA for all administrators. Sensitive admin RPCs must require an AAL2 JWT on the database side.
+### 3. Authentication and administrator PIN
+- Supabase Auth remains the only authentication/password/session/recovery system. Do not implement custom account-password hashing, session tokens, or password reset logic.
+- Require verified email and a strong account password for all administrators.
+- After normal sign-in, each active administrator must create and enter a personal 8-digit Admin Console PIN. The PIN is bcrypt-hashed in a private database schema; plaintext PINs are never stored or logged.
+- A successful PIN unlock is bound to the current Supabase Auth session, expires after 15 minutes, and is explicitly revoked when the administrator chooses Lock & exit. Five incorrect attempts trigger a 15-minute lockout.
+- Supa Admin can reset an administrator's PIN. The affected administrator must create a new PIN on their next Admin Console visit.
+- Protected admin RPCs enforce the database-side PIN unlock and active role/permission. The browser gate is not the security boundary.
+- A static PIN is not equivalent to TOTP MFA or a true possession factor. Keep strong account passwords, rate limits, audit logging and security alerts enabled. Existing Authenticator factors are not automatically deleted, but are no longer required by the Admin Console.
 - Use Supabase's supported password reset and email verification flows. Protect recovery endpoints with CAPTCHA and provider rate limits.
 
 ### 4. Server-side validation and injection protection
@@ -59,7 +64,7 @@ Server-side configuration includes `SUPABASE_URL` (the Auth rewrite destination)
 ## Deployment checklist (complete before public testing)
 
 1. Add production secrets only in the hosting provider's encrypted environment settings; verify no secret is in Git history or browser bundles.
-2. Enable verified email, TOTP MFA, CAPTCHA and Auth rate limits in Supabase.
+2. Enable verified email, strong password protections, CAPTCHA and Auth rate limits in Supabase. Admin Console access is protected by the database-backed 8-digit PIN rather than an AAL2/TOTP challenge.
 3. Attach the domain to Cloudflare, enable proxy, managed WAF and DDoS protections, deploy `cloudflare/src/index.mjs` using `cloudflare/wrangler.toml.example`, and configure `ORIGIN_URL` for the Vercel origin.
 4. Set the same high-entropy origin token as Cloudflare `ORIGIN_TOKEN` and Vercel `CRYSTAL_EDGE_ORIGIN_TOKEN`; enable `CRYSTAL_REQUIRE_CLOUDFLARE_EDGE=true` only after the Worker route is confirmed working.
 5. Set `SUPABASE_URL` in the Vercel build/runtime environment to the actual Supabase project URL so the same-origin Auth rewrite can reach the correct backend.

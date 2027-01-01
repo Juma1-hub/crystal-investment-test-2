@@ -4,11 +4,11 @@ This repository contains the active Next.js 15 / React 19 application, Supabase 
 
 ## Important
 
-The source includes manual deposit approval with idempotent eight-division allocation, withdrawal approval/reservation, separately verified payout confirmation and cancellation. The full migration chain and Admin Dashboard service migrations are being validated on the isolated test project before any Production deployment. The second financial workflow migration adds a Supa Admin-only, MFA-protected, idempotent reconciliation action for deposits already marked approved, without changing their original approval fields. All eight divisions remain Draft with review-required disclosures until legal/regulatory approval is confirmed. Financial operations remain disabled; external payment automation remains gated. Do not use fresh-install SQL against an existing live database.
+The source includes manual deposit approval with idempotent eight-division allocation, withdrawal approval/reservation, separately verified payout confirmation and cancellation. The full migration chain and Admin Dashboard service migrations are being validated on the isolated test project before any Production deployment. The second financial workflow migration adds a Supa Admin-only, Admin-PIN-protected, idempotent reconciliation action for deposits already marked approved, without changing their original approval fields. All eight divisions remain Draft with review-required disclosures until legal/regulatory approval is confirmed. Financial operations remain disabled; external payment automation remains gated. Do not use fresh-install SQL against an existing live database.
 
 ## Financial workflow additions in the continuation release
 
-- New deposit requests can be manually approved with AAL2; approval posts one KES ledger credit and creates eight equal active allocations in one transaction.
+- New deposit requests can be manually approved with a verified Admin PIN; approval posts one KES ledger credit and creates eight equal active allocations in one transaction.
 - New pending deposit approval atomically posts one KES ledger credit and creates eight equal active allocations in the same transaction. The separate reconciliation action is reserved for legacy approved deposits with missing or inconsistent posting records.
 - Withdrawals are approved as reservations, then marked paid only by a separate manually verified payout action. Cancellation releases an unpaid reservation without posting a debit.
 - Automatic internal allocation across the eight divisions is mandatory. External automatic deposits/withdrawals remain disabled until a trusted provider adapter is deployed and recently verified; manual review remains enabled.
@@ -47,8 +47,8 @@ The source includes manual deposit approval with idempotent eight-division alloc
 - Supabase Auth requests can be routed through the included Cloudflare edge rate-limit gateway; deploy and attach it to the domain before relying on the limits.
 - Distribution payout completion requires verified payment confirmation and an idempotent ledger/audit post.
 - KYC documents use a private Supabase Storage bucket; reviewers receive short-lived signed links.
-- Team and branch records use MFA-protected RPCs and soft deactivation.
-- Manual financial actions require administrator permissions and MFA; withdrawal payout is not marked paid until independently verified.
+- Team and branch records use PIN-protected RPCs and soft deactivation.
+- Manual financial actions require administrator permissions and an unlocked Admin PIN; withdrawal payout is not marked paid until independently verified.
 - The Production Supabase project was read-only inspected on 27 December 2026: its 24 public tables had RLS enabled and returned zero rows, with zero recorded migrations. A separate `CRYSTAL INVESTMENTS - TEST` project (`ecujdvkpgzefdhvknwrx`) has since been created; 35 migrations have been applied there and all 39 public tables have RLS enabled. One test Supa Admin/investor profile, a support conversation and a test interest-rate history row exist; deposit, withdrawal, allocation, accrual, ledger, earnings and referral transaction tables remain empty. All eight divisions remain Draft. Older notes about a KES 7 trillion deposit and KES 7 withdrawal are historical and must not be assumed to exist in Production; verify the exact target project and any backup before a rebuild.
 
 See `LIVE-DATABASE-DEPLOYMENT.md` for the current read-only database findings, migration compatibility notes and safe rebuild workflow. See `PROJECT-RULES-CHECKLIST.md` for the project decision checklist and outstanding blockers.

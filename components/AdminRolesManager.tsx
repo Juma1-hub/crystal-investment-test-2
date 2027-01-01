@@ -64,16 +64,10 @@ useEffect(() => { void load(false); }, []);
     setMessage("Success");
     await load(false);
   }
-  async function requireAal2(db: NonNullable<ReturnType<typeof getSupabaseBrowserClient>>) {
-    const { data: assurance, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error || assurance?.currentLevel !== "aal2") { setMessage(error?.message || "Administrator MFA verification (AAL2) is required."); return false; }
-    return true;
-  }
   async function changeRole(row: AdminRow) {
     const db = getSupabaseBrowserClient(); if (!db) return;
     const nextRole = row.role === "Supa Admin" ? "Junior Admin" : "Supa Admin";
     if (!window.confirm(`${nextRole === "Supa Admin" ? "Promote" : "Demote"} ${row.email} to ${nextRole}?`)) return;
-    if (!(await requireAal2(db))) return;
     setBusy(true);
     const { error } = await db.rpc("admin_set_membership", { p_email: row.email, p_role: nextRole, p_permissions: row.permissions || {} });
     setBusy(false);
@@ -83,7 +77,6 @@ useEffect(() => { void load(false); }, []);
   async function removeAccess(row: AdminRow) {
     if (!window.confirm(`Remove administrator access for ${row.email}?`)) return;
     const db = getSupabaseBrowserClient(); if (!db) return;
-    if (!(await requireAal2(db))) return;
     setBusy(true);
     const { error } = await db.rpc("admin_remove_membership", { p_user_id: row.user_id });
     setBusy(false);
@@ -91,12 +84,22 @@ useEffect(() => { void load(false); }, []);
     if (selectedId === row.user_id) { setSelectedId(""); setDraft({}); }
     setMessage("Success"); await load(false);
   }
+  async function resetPin(row: AdminRow) {
+    if (!window.confirm(`Reset the administrator PIN for ${row.email}? They will be asked to create a new 8-digit PIN the next time they open the Admin Console.`)) return;
+    const db = getSupabaseBrowserClient();
+    if (!db) { setMessage("Supabase connection is unavailable."); return; }
+    setBusy(true);
+    const { error } = await db.rpc("admin_pin_reset", { p_user_id: row.user_id });
+    setBusy(false);
+    if (error) { setMessage(`Administrator PIN could not be reset: ${error.message}`); return; }
+    setMessage("PIN reset. The administrator must create a new 8-digit PIN at their next console visit.");
+    const { data: { user } } = await db.auth.getUser();
+    if (user?.id === row.user_id) window.location.reload();
+  }
   async function save() {
     if (!selected) return;
     const db = getSupabaseBrowserClient();
     if (!db) { setMessage("Supabase connection is unavailable."); return; }
-    const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") { setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); return; }
     const payload = Object.fromEntries(permissions.map(p => [p.key, draft[p.key] === true]));
     setBusy(true);
     const { error } = await db.rpc("admin_update_junior_permissions", { p_user_id: selected.user_id, p_permissions: payload });
@@ -111,10 +114,10 @@ useEffect(() => { void load(false); }, []);
   return <section className="admin-panel admin-permissions-manager">
     <div className="admin-panel-head"><div><h3>Administrator access & permissions</h3><p>Choose a Junior Admin to expand their permissions table, then tick only the modules and actions they need. The editor closes after saving. Changes are securely saved and enforced by administrator permissions.</p></div><div className="admin-permission-toolbar"><button className="admin-secondary" type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button><button className="admin-primary" type="button" onClick={appoint} disabled={busy}><UserPlus size={15}/> Appoint Junior Admin</button></div></div>
     {message && <p className="admin-help" role="status">{message}</p>}
-    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Administrator account</th><th>Role</th><th>Status</th><th>Permissions</th><th>Role actions</th></tr></thead><tbody>{activeAdmins.map(row => <tr key={row.user_id} className={row.user_id === selectedId ? "permission-selected-row" : ""}><td><b>{row.email}</b></td><td>{row.role}</td><td>{row.is_active ? "Active" : "Inactive"}</td><td>{row.role === "Supa Admin" ? <span className="admin-pill">Full control</span> : <button type="button" className="admin-secondary" aria-expanded={row.user_id === selectedId} onClick={() => { if (row.user_id === selectedId) { setSelectedId(""); setDraft({}); } else { setSelectedId(row.user_id); setDraft({ ...(row.permissions || {}) }); } }}>Manage permissions</button>}</td><td className="admin-row-actions"><button type="button" className="admin-secondary" disabled={busy} onClick={() => void changeRole(row)}>{row.role === "Supa Admin" ? "Demote" : "Promote"}</button><button type="button" className="admin-secondary" disabled={busy} onClick={() => void removeAccess(row)}>Remove access</button></td></tr>)}</tbody></table></div>
+    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Administrator account</th><th>Role</th><th>Status</th><th>Permissions</th><th>Role actions</th></tr></thead><tbody>{activeAdmins.map(row => <tr key={row.user_id} className={row.user_id === selectedId ? "permission-selected-row" : ""}><td><b>{row.email}</b></td><td>{row.role}</td><td>{row.is_active ? "Active" : "Inactive"}</td><td>{row.role === "Supa Admin" ? <span className="admin-pill">Full control</span> : <button type="button" className="admin-secondary" aria-expanded={row.user_id === selectedId} onClick={() => { if (row.user_id === selectedId) { setSelectedId(""); setDraft({}); } else { setSelectedId(row.user_id); setDraft({ ...(row.permissions || {}) }); } }}>Manage permissions</button>}</td><td className="admin-row-actions"><button type="button" className="admin-secondary" disabled={busy} onClick={() => void changeRole(row)}>{row.role === "Supa Admin" ? "Demote" : "Promote"}</button><button type="button" className="admin-secondary" disabled={busy} onClick={() => void resetPin(row)}>Reset PIN</button><button type="button" className="admin-secondary" disabled={busy} onClick={() => void removeAccess(row)}>Remove access</button></td></tr>)}</tbody></table></div>
     {selected ? <div className="permission-editor"><div className="permission-editor-heading"><div><span className="eyebrow">JUNIOR ADMIN PERMISSIONS</span><h4>{selected.email}</h4><p>Untick any permission to revoke it. Supa Admin-only controls, including role management and global interest-rate changes, cannot be delegated here.</p></div><button type="button" className="admin-primary" onClick={save} disabled={busy}><Save size={16}/>{busy ? "Saving…" : "Save permissions"}</button></div>
       <div className="admin-table-wrap permission-matrix-wrap"><table className="admin-table permission-matrix"><thead><tr><th>Category</th><th>Permission</th><th>Description</th><th>Granted</th></tr></thead><tbody>{permissions.map(permission=><tr key={permission.key}><td>{permission.group}</td><td><b>{permission.label}</b></td><td>{permission.description}</td><td><label className="permission-table-toggle"><input aria-label={`Grant ${permission.label}`} type="checkbox" checked={draft[permission.key]===true} onChange={e=>toggle(permission.key,e.target.checked)}/><span>{draft[permission.key]===true?"Allowed":"Not allowed"}</span></label></td></tr>)}</tbody></table></div>
-      <div className="permission-footer"><ShieldCheck size={16}/><span>Permission changes require Supa Admin MFA (AAL2), are recorded in the administrator audit log, and are rechecked by protected database functions.</span></div>
+      <div className="permission-footer"><ShieldCheck size={16}/><span>Permission changes require an unlocked Supa Admin console PIN, are recorded in the administrator audit log, and are rechecked by protected database functions.</span></div>
     </div> : <div className="admin-empty">Select “Manage permissions” beside a Junior Admin to open their permissions table. It closes automatically after a successful save.</div>}
   </section>;
 }

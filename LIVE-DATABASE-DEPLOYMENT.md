@@ -20,7 +20,7 @@ The GitHub repair branch `audit/repair-crystal-backend` contains the current pro
 - Referral commission is 20% of verified interest earnings only.
 - Withdrawals reserve available funds on request. Approval retains the reservation; rejection/cancellation releases it. Ledger debit and capital/earnings reduction occur only after independently verified payout confirmation.
 - Manual verification remains enabled for every transaction category. External automatic payment processing stays disabled until a trusted provider adapter, callback verification and idempotent posting have been deployed and tested.
-- Junior Admin permissions must be enforced by database functions and RLS, not only by hidden UI sections. Supa Admin-only sensitive actions require AAL2.
+- Junior Admin permissions must be enforced by database functions and RLS, not only by hidden UI sections. Supa Admin-only sensitive actions require a verified, session-bound 8-digit PIN.
 - Never expose service-role keys, provider secrets, database passwords or credentials in browser code, Git or chat.
 - Do not publish or open the site for live investment operations before the user's regulatory/legal confirmations.
 
@@ -82,7 +82,7 @@ The repository migration chain is recorded in Supabase migration history. Do not
 3. Preserve Supabase-managed Auth, Storage and platform infrastructure unless a separate explicit plan authorizes a particular change.
 4. Build a migration baseline that matches the current frontend and the latest approved CRYSTAL business rules. Clearly distinguish application data from Supabase-managed infrastructure.
 5. Test the complete migration sequence on `CRYSTAL INVESTMENTS - TEST` or a fresh isolated staging database. Do not use the Production project as the experimental environment.
-6. Validate the eight-division allocation, KES-only transactions, immediate rate changes, intraday accrual segmentation, referral commission, withdrawal reservations, independent payout confirmation, administrator permissions, MFA, audit records, RLS isolation and idempotency.
+6. Validate the eight-division allocation, KES-only transactions, immediate rate changes, intraday accrual segmentation, referral commission, withdrawal reservations, independent payout confirmation, administrator permissions, Admin PIN verification, audit records, RLS isolation and idempotency.
 7. Review all SECURITY DEFINER functions, grants and RLS policies. Resolve critical security findings and document intentional public functions such as the public contact enquiry endpoint.
 8. Deploy Edge Functions only after the database schema they depend on is installed and verified. Keep M-Pesa in sandbox until provider credentials and callback tests are approved.
 9. Verify the active test-project daily accrual scheduler after its first 22:05 UTC (01:05 East Africa Time) run; do not copy it to Production without a reviewed deployment.

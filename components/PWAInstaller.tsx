@@ -29,8 +29,8 @@ export default function PWAInstaller() {
   }
   function dismiss() { setVisible(false); }
   if (!visible) return null;
-  return <aside className="pwa-install-banner" role="dialog" aria-label="Install CRYSTAL INVESTMENTS app">
-    <div className="pwa-install-copy"><span className="pwa-install-icon"><Download size={19}/></span><div><strong>Take CRYSTAL with you</strong><p>{installEvent ? "Install the app for quick access from your device." : ios ? "Add this website to your Home Screen using your browser’s Share menu, then choose Add to Home Screen." : "You can install this web app from your browser menu for quick access."}</p></div></div>
+  return <aside className="pwa-install-banner" role="dialog" aria-label="Get Crystal Investment App">
+    <div className="pwa-install-copy"><span className="pwa-install-icon"><Download size={19}/></span><div><strong>Get Crystal Investment App</strong><p>{installEvent ? "Install the Crystal Investment app on your phone for quick, secure access to your account." : ios ? "Get the Crystal Investment app: tap Share in Safari, then choose Add to Home Screen." : "Open your browser menu and choose Install app or Add to Home Screen to get Crystal Investment on your device."}</p></div></div>
     <div className="pwa-install-actions">{installEvent && <button type="button" onClick={install}>Install app</button>}<button type="button" className="pwa-dismiss" onClick={dismiss} aria-label="Dismiss app installation suggestion"><X size={17}/></button></div>
   </aside>;
 }
