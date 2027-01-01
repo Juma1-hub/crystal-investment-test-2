@@ -42,10 +42,6 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     const db = getSupabaseBrowserClient();
     if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusyId(row.id); setMessage("");
-    const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
-    }
     const { error } = await db.rpc("admin_review_financial_request_v2", {
       p_request_type: kind, p_request_id: row.id, p_status: status, p_review_note: note.trim(),
     });
@@ -60,10 +56,6 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     if (!window.confirm(`Verify and complete the ledger posting and eight-division allocations for the previously approved KES ${Number(row.amount).toLocaleString()} deposit? This will not create a duplicate credit.`)) return;
     const db = getSupabaseBrowserClient(); if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusyId(row.id); setMessage("");
-    const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
-    }
     const { data, error } = await db.rpc("admin_reconcile_approved_deposit_v2", {
       p_request_id: row.id, p_reconciliation_note: note.trim(),
     });
@@ -79,10 +71,6 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     if (!window.confirm(`Confirm that KES ${Number(row.amount).toLocaleString()} was successfully paid to the investor?`)) return;
     const db = getSupabaseBrowserClient(); if (!db) { setMessage("Supabase connection is unavailable."); return; }
     setBusyId(row.id); setMessage("");
-    const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
-    }
     const { error } = await db.rpc("admin_confirm_withdrawal_payout_manual", {
       p_withdrawal_id: row.id, p_provider_reference: reference.trim(), p_confirmation_note: note.trim(),
     });
@@ -96,10 +84,6 @@ export default function AdminFinancialRequests({ kind }: { kind: "deposit" | "wi
     if (!reason || reason.trim().length < 10) { setMessage("Please enter a reason of at least 10 characters. No change was made."); return; }
     const db = getSupabaseBrowserClient(); if (!db) return;
     setBusyId(row.id); setMessage("");
-    const { data: assurance, error: assuranceError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || assurance?.currentLevel !== "aal2") {
-      setMessage(assuranceError?.message || "Administrator MFA verification (AAL2) is required."); setBusyId(null); return;
-    }
     const { error } = await db.rpc("admin_cancel_approved_withdrawal", { p_withdrawal_id: row.id, p_reason: reason.trim() });
     if (error) setMessage(`Request action could not be saved: ${error.message}`); else setMessage("Request action saved.");
     setBusyId(null); await load();
