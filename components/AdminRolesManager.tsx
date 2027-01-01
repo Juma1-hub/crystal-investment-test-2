@@ -93,6 +93,8 @@ useEffect(() => { void load(false); }, []);
     setBusy(false);
     if (error) { setMessage(`Administrator PIN could not be reset: ${error.message}`); return; }
     setMessage("PIN reset. The administrator must create a new 8-digit PIN at their next console visit.");
+    const { data: { user } } = await db.auth.getUser();
+    if (user?.id === row.user_id) window.location.reload();
   }
   async function save() {
     if (!selected) return;
