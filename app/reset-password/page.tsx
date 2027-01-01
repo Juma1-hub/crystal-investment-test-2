@@ -9,6 +9,7 @@ export default function ResetPassword(){
   const markReady=()=>{if(live&&!resolved){resolved=true;setReady(true);setError("");}};
   const {data:{subscription}}=db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"||(event==="SIGNED_IN"&&session))markReady();});
   const verify=async()=>{try{const url=new URL(window.location.href);const code=url.searchParams.get("code");if(code){const {error:exchangeError}=await db.auth.exchangeCodeForSession(code);if(!exchangeError){markReady();return;}}
+    const tokenHash=url.searchParams.get("token_hash");const recoveryType=url.searchParams.get("type");if(tokenHash&&recoveryType==="recovery"){const {error:verifyError}=await db.auth.verifyOtp({token_hash:tokenHash,type:"recovery"});if(!verifyError){markReady();return;}}
     const {data:{session}}=await db.auth.getSession();if(session){markReady();return;}
     const hash=new URLSearchParams(url.hash.replace(/^#/ ,""));const access_token=hash.get("access_token");const refresh_token=hash.get("refresh_token");if(hash.get("type")==="recovery"&&access_token&&refresh_token){const {error:setError}=await db.auth.setSession({access_token,refresh_token});if(!setError){markReady();return;}}
     window.setTimeout(()=>{if(live&&!resolved)setError("This recovery link is invalid or has expired. Please request a new one.");},1200);
