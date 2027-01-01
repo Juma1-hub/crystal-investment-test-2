@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "CRYSTAL INVESTMENTS",
-    short_name: "CRYSTAL",
-    description: "CRYSTAL INVESTMENTS — Investing Today. Building Tomorrow.",
+    name: "Crystal Investment App",
+    short_name: "Crystal App",
+    description: "The official Crystal Investment App for investor accounts, statements and support.",
     start_url: "/",
     scope: "/",
     display: "standalone",
