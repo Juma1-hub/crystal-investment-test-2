@@ -67,7 +67,6 @@ export default function ResetPassword(){
  async function verifyMfa(e:FormEvent){
   e.preventDefault();setError("");
   if(!factorId){setError("Select your registered verification method.");return;}
-  if(!/^\d{6,8}$/.test(code.trim())){setError("Enter the current verification code.");return;}
   const db=getSupabaseBrowserClient();if(!db)return;
   setBusy(true);
   try{
@@ -77,9 +76,16 @@ export default function ResetPassword(){
    if(factor.type==="phone"&&!activeChallenge){
     const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId});
     if(challengeError)throw challengeError;
-    activeChallenge=challenge.id;setChallengeId(activeChallenge);
+    setChallengeId(challenge.id);setError("A verification code has been sent to your registered phone. Enter it above and select Verify and continue.");
+    return;
    }
-   const {error:verifyError}=await db.auth.mfa.verify({factorId,challengeId:activeChallenge||"",code:code.trim()});
+   if(!/^\d{6,8}$/.test(code.trim())){setError("Enter the current verification code.");return;}
+   if(!activeChallenge){
+    const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId});
+    if(challengeError)throw challengeError;
+    activeChallenge=challenge.id;
+   }
+   const {error:verifyError}=await db.auth.mfa.verify({factorId,challengeId:activeChallenge,code:code.trim()});
    if(verifyError)throw verifyError;
    await assessRecoverySession();
    setCode("");setChallengeId("");
