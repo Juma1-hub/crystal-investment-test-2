@@ -16,9 +16,14 @@
 - Financial/admin mutations run through narrow, audited database RPCs with explicit authorization checks. No direct client writes to ledger, earnings, allocations, payouts, role memberships, or audit records.
 - Test investor A cannot read or mutate investor B's records by changing IDs; test Junior Admins cannot call Super Admin actions by bypassing the UI.
 
-### 3. Authentication and administrator MFA
-- Supabase Auth is the only authentication/password/session/recovery system. Do not implement custom password hashing, session tokens, or password reset logic.
-- Require verified email, strong password policy, and TOTP MFA for all administrators. Sensitive admin RPCs must require an AAL2 JWT on the database side.
+### 3. Authentication and administrator PIN
+- Supabase Auth remains the only authentication/password/session/recovery system. Do not implement custom account-password hashing, session tokens, or password reset logic.
+- Require verified email and a strong account password for all administrators.
+- After normal sign-in, each active administrator must create and enter a personal 8-digit Admin Console PIN. The PIN is bcrypt-hashed in a private database schema; plaintext PINs are never stored or logged.
+- A successful PIN unlock is bound to the current Supabase Auth session, expires after 15 minutes, and is explicitly revoked when the administrator chooses Lock & exit. Five incorrect attempts trigger a 15-minute lockout.
+- Supa Admin can reset an administrator's PIN. The affected administrator must create a new PIN on their next Admin Console visit.
+- Protected admin RPCs enforce the database-side PIN unlock and active role/permission. The browser gate is not the security boundary.
+- A static PIN is not equivalent to TOTP MFA or a true possession factor. Keep strong account passwords, rate limits, audit logging and security alerts enabled. Existing Authenticator factors are not automatically deleted, but are no longer required by the Admin Console.
 - Use Supabase's supported password reset and email verification flows. Protect recovery endpoints with CAPTCHA and provider rate limits.
 
 ### 4. Server-side validation and injection protection
