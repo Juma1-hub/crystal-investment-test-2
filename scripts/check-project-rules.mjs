@@ -37,6 +37,8 @@ const securityEventMigration = fs.readFileSync(path.join(root, 'supabase/migrati
 const disclosureGuardMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310006_block_unapproved_division_disclosures.sql'), 'utf8');
 const depositPauseMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310007_pause_deposits_until_divisions_approved.sql'), 'utf8');
 const adminMembershipScopeMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202612310008_admin_membership_and_legacy_rpc_scope.sql'), 'utf8');
+const adminPinMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010001_admin_eight_digit_console_pin.sql'), 'utf8');
+const adminPinCompatibilityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010002_admin_pin_legacy_guard_compatibility.sql'), 'utf8');
 const pushWorker = fs.readFileSync(path.join(root, 'supabase/functions/crystal-send-push/index.ts'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
@@ -67,7 +69,7 @@ const checks = [
   ['Environment example contains no real secret values', !/^(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_DB_PASSWORD|MPESA_CONSUMER_SECRET|MPESA_PASSKEY|MPESA_CALLBACK_SECRET|SMTP_API_KEY)=\S+/m.test(fs.readFileSync(path.join(root, '.env.example'), 'utf8'))],
   ['Production HTTP redirects to HTTPS', /request\.nextUrl\.protocol === \"http:\"/.test(middleware) && /secureUrl\.protocol = \"https:\"/.test(middleware)],
   ['HSTS and security response headers are configured', /Strict-Transport-Security/.test(middleware) && /X-Content-Type-Options/.test(nextConfig) && /X-Frame-Options/.test(nextConfig)],
-  ['Security guide covers RLS/IDOR, Supabase Auth/MFA, validation, Cloudflare WAF and rate limits', ['IDOR','RLS','Supabase Auth','TOTP MFA','parameterized','Cloudflare','rate-limit'].every(term => securityGuide.includes(term))],
+  ['Security guide covers RLS/IDOR, Supabase Auth, administrator PIN, validation, Cloudflare WAF and rate limits', ['IDOR','RLS','Supabase Auth','administrator PIN','parameterized','Cloudflare','rate-limit'].every(term => securityGuide.includes(term))],
   ['KYC bucket is private', /values\('investor-documents','investor-documents',false/.test(migration)],
   ['Branch/team deactivation is soft', migration.includes("set status='Inactive'") && !source.includes('admin_delete_branch')],
   ['Site configuration is read through RPC', !source.includes('from("crystal_site_configuration")')],
@@ -76,7 +78,7 @@ const checks = [
   ['Deposit and withdrawal submissions are idempotent', migration.includes('deposit_requests_investor_client_request_uidx') && migration.includes('withdrawal_requests_investor_client_request_uidx')],
   ['Opportunity activation requires reviewed terms and risk disclosure', migration.includes('Complete and approve the opportunity terms and transaction-specific risk disclosure before activation')],
   ['Financial analytics use posted ledger totals and flag unposted approvals', migration.includes("l.source_type='Deposit' and l.entry_type='Credit'") && migration.includes('approved_unposted_deposit_count') && migration.includes('approved_unposted_withdrawal_count')],
-  ['Manual deposit approvals use an AAL2-protected RPC', workflowMigration.includes('admin_review_financial_request_v2') && financialUi.includes('admin_review_financial_request_v2') && workflowMigration.includes('perform public.crystal_require_admin_mfa()')],
+  ['Manual deposit approvals use the database-enforced administrator PIN guard', workflowMigration.includes('admin_review_financial_request_v2') && financialUi.includes('admin_review_financial_request_v2') && workflowMigration.includes('perform public.crystal_require_admin_mfa()') && adminPinMigration.includes('private.crystal_admin_pin_unlocked()')],
   ['Deposit approval creates eight equal allocations and one ledger credit', workflowMigration.includes('opportunity_id,source_deposit_id') && workflowMigration.includes('v_deposit.amount-(round(v_deposit.amount/8,6)*7)') && workflowMigration.includes("'Deposit',p_request_id,'Credit'")],
   ['All eight divisions remain Draft pending legal/regulatory approval', workflowMigration.includes("set status='Draft'") && workflowMigration.includes('investment_division_kept_draft_pending_legal_review') && legalHoldMigration.includes("set status='Draft'") && legalHoldMigration.includes("'financial_operations_enabled',false")],
   ['Withdrawal approval reserves balance before payout', workflowMigration.includes("set status='approved',reviewed_by=v_actor") && workflowMigration.includes('admin_confirm_withdrawal_payout_manual')],
@@ -97,7 +99,7 @@ const checks = [
   ['Supabase migration versions are unique', migrationVersionsUnique],
   ['Previously approved deposits have an explicit idempotent reconciliation RPC', reconciliationMigration.includes('admin_reconcile_approved_deposit_v2') && reconciliationMigration.includes('Only a previously reviewed and approved deposit can be reconciled') && reconciliationMigration.includes('on conflict(source_type,source_id,entry_type)')],
   ['Approved-deposit reconciliation preserves original approval fields', !/update public\.deposit_requests[\s\S]*?set status/.test(reconciliationMigration) && reconciliationMigration.includes('approved_deposit_reconciled')],
-  ['Approved-deposit reconciliation requires Supa Admin MFA', reconciliationMigration.includes('crystal_is_supa_admin()') && reconciliationMigration.includes('crystal_require_admin_mfa()')],
+  ['Approved-deposit reconciliation requires an unlocked Supa Admin PIN session', reconciliationMigration.includes('crystal_is_supa_admin()') && reconciliationMigration.includes('crystal_require_admin_mfa()') && adminPinCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.crystal_is_supa_admin()')],
   ['Admin can reconcile previously approved deposits from the financial queue', financialUi.includes('admin_reconcile_approved_deposit_v2') && financialUi.includes('Verify / complete posting')],
   ['Automatic processing can be enabled only after recent provider verification', reconciliationMigration.includes("p.verified_at>now()-interval '24 hours'") && reconciliationMigration.includes('Manual verification must remain enabled')],
   ['Withdrawal UI uses the reservation-ready RPC and requested confirmation text', fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('investor_submit_withdrawal_v2') && fs.readFileSync(path.join(root, 'components/InvestorPortal.tsx'), 'utf8').includes('Your withdrawal request is being processed.')],
@@ -119,7 +121,10 @@ const checks = [
   ['Legal hold preserves required automatic equal allocations only', legalHoldMigration.includes("set automatic_enabled=(category='allocations')") && legalHoldMigration.includes('manual_enabled=true')],
   ['Investor/admin read policies are consolidated without broadening access', readPolicyMigration.includes('Investors and permitted admins read') && readPolicyMigration.includes('crystal_admin_has_permission')],
   ['Original allocation contribution is preserved after principal redemption', allocationContributionMigration.includes('Synchronise only on INSERT')],
-  ['Admin dashboard requires MFA before loading protected workspace data', fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('AdminMfaGate') && fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('getAuthenticatorAssuranceLevel')],
+  ['Admin dashboard requires an 8-digit PIN before loading protected workspace data', fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('AdminPinGate') && fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('admin_pin_status') && fs.readFileSync(path.join(root, 'components/AdminPinGate.tsx'), 'utf8').includes('admin_pin_verify')],
+  ['Administrator PIN is bcrypt-hashed, session-bound, expiring and rate-limited', adminPinMigration.includes('extensions.crypt') && adminPinMigration.includes('session_id') && adminPinMigration.includes("interval '15 minutes'") && adminPinMigration.includes('failed_attempts')],
+  ['Admin role and financial UI no longer blocks on AAL2 client checks', !fs.readFileSync(path.join(root, 'components/AdminRolesManager.tsx'), 'utf8').includes('getAuthenticatorAssuranceLevel') && !financialUi.includes('getAuthenticatorAssuranceLevel')],
+  ['Supa Admin can reset an administrator PIN through a protected RPC', adminPinMigration.includes('admin_pin_reset') && fs.readFileSync(path.join(root, 'components/AdminRolesManager.tsx'), 'utf8').includes('admin_pin_reset')],
   ['Junior Admin workspace queries are scoped to assigned permissions', fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('const can=(permission:string)=>')],
   ['Admin platform snapshot uses the complete database summary RPC', fs.readFileSync(path.join(root, 'components/AdminPlatformSnapshot.tsx'), 'utf8').includes('admin_get_platform_snapshot_v2') && adminDashboardMigration.includes('admin_get_platform_snapshot_v2')],
   ['Admin audit report uses a database-backed protected audit RPC', fs.readFileSync(path.join(root, 'components/AdminAuditReport.tsx'), 'utf8').includes('admin_list_audit_log_v2') && adminDashboardMigration.includes('admin_list_audit_log_v2')],
