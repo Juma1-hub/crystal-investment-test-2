@@ -41,6 +41,7 @@ const adminPinMigration = fs.readFileSync(path.join(root, 'supabase/migrations/2
 const adminPinCompatibilityMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010002_admin_pin_legacy_guard_compatibility.sql'), 'utf8');
 const adminPinMessageMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010003_admin_pin_error_messages.sql'), 'utf8');
 const adminPinSetupMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010004_admin_pin_one_time_setup.sql'), 'utf8');
+const adminPinLockMigration = fs.readFileSync(path.join(root, 'supabase/migrations/202701010005_admin_pin_lock_on_exit.sql'), 'utf8');
 const pushWorker = fs.readFileSync(path.join(root, 'supabase/functions/crystal-send-push/index.ts'), 'utf8');
 const mpesaCallback = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-callback/index.ts'), 'utf8');
 const mpesaStkPush = fs.readFileSync(path.join(root, 'supabase/functions/mpesa-stk-push/index.ts'), 'utf8');
@@ -126,6 +127,7 @@ const checks = [
   ['Admin dashboard requires an 8-digit PIN before loading protected workspace data', fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('AdminPinGate') && fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('admin_pin_status') && fs.readFileSync(path.join(root, 'components/AdminPinGate.tsx'), 'utf8').includes('admin_pin_verify')],
   ['Administrator PIN is bcrypt-hashed, session-bound, expiring and rate-limited', adminPinMigration.includes('extensions.crypt') && adminPinMigration.includes('session_id') && adminPinMigration.includes("interval '15 minutes'") && adminPinMigration.includes('failed_attempts')],
   ['PIN setup cannot be used as an unthrottled reset or guessing endpoint', adminPinSetupMigration.includes('An administrator PIN is already set') && adminPinSetupMigration.includes('admin_console_pin_created')],
+  ['Exiting the Admin Console locks the current PIN session', adminPinLockMigration.includes('admin_pin_lock') && fs.readFileSync(path.join(root, 'components/AdminConsole.tsx'), 'utf8').includes('admin_pin_lock')],
   ['Legacy admin helper functions require a verified PIN unlock', adminPinCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.crystal_is_admin()') && adminPinCompatibilityMigration.includes('CREATE OR REPLACE FUNCTION public.crystal_is_supa_admin()')],
   ['All protected admin RPC error messages use the PIN model', adminPinMessageMigration.includes('A verified administrator PIN and investor-management permission are required')],
   ['Admin role and financial UI no longer blocks on AAL2 client checks', !fs.readFileSync(path.join(root, 'components/AdminRolesManager.tsx'), 'utf8').includes('getAuthenticatorAssuranceLevel') && !financialUi.includes('getAuthenticatorAssuranceLevel')],
