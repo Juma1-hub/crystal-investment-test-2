@@ -26,7 +26,7 @@ export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
     }
     void load();
     return()=>{live=false};
-  },[onVerified]);
+  },[]);
 
   async function submit(e:FormEvent){
     e.preventDefault();
@@ -47,6 +47,13 @@ export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
     if(configured===false){
       const {error}=await db.rpc("admin_pin_set",{p_pin:pin,p_current_pin:null});
       if(error){setBusy(false);setNotice(error.message||"The administrator PIN could not be saved.");return;}
+      const {data: setupStatus,error: setupStatusError}=await db.rpc("admin_pin_status");
+      if(setupStatusError||!setupStatus?.pin_configured){
+        setBusy(false);
+        setNotice("The PIN was submitted, but Supabase did not confirm that it was saved. Please sign out and sign in again before retrying.");
+        return;
+      }
+      setConfigured(true);
     }
     const {data,error}=await db.rpc("admin_pin_verify",{p_pin:pin});
     if(error){setBusy(false);setNotice(error.message||"The administrator PIN could not be verified. Please try again.");return;}
@@ -56,7 +63,9 @@ export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
       const {data: status,error: statusError}=await db.rpc("admin_pin_status");
       setBusy(false);
       if(statusError||!status?.unlocked){
-        setNotice("The PIN was accepted, but the database could not confirm this login session. Please sign out, sign in again, and retry.");
+        setNotice(status?.session_available===false
+          ? "Your Supabase login session is missing its security identifier. Sign out completely, sign in again, and retry."
+          : "The PIN was accepted, but Supabase did not confirm the unlock for this login session. Please sign out, sign in again, and retry.");
         return;
       }
       onVerifiedRef.current();
