@@ -1,9 +1,9 @@
 "use client";
-import {FormEvent,useEffect,useState} from "react";
+import {FormEvent,useEffect,useRef,useState} from "react";
 import {getSupabaseBrowserClient} from "@/lib/supabase";
 
 export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
-  const [configured,setConfigured]=useState<boolean|null>(null);
+  const onVerifiedRef=useRef(onVerified);\n  onVerifiedRef.current=onVerified;\n  const [configured,setConfigured]=useState<boolean|null>(null);
   const [pin,setPin]=useState("");
   const [confirmPin,setConfirmPin]=useState("");
   const [notice,setNotice]=useState("");
@@ -18,7 +18,7 @@ export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
       const {data,error}=await db.rpc("admin_pin_status");
       if(!live)return;
       if(error){setNotice("Administrator PIN security could not be loaded. Please sign in again.");return;}
-      if(data?.unlocked){onVerified();return;}
+      if(data?.unlocked){onVerifiedRef.current();return;}
       setConfigured(Boolean(data?.pin_configured));
       if(data?.locked_until)setLockedUntil(data.locked_until);
     }
@@ -41,7 +41,7 @@ export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
     const {data,error}=await db.rpc("admin_pin_verify",{p_pin:pin});
     setBusy(false);
     if(error){setNotice("The administrator PIN could not be verified. Please try again.");return;}
-    if(data?.verified){onVerified();return;}
+    if(data?.verified){onVerifiedRef.current();return;}
     if(data?.locked_until){setLockedUntil(data.locked_until);setNotice("Too many incorrect attempts. PIN access is temporarily locked for 15 minutes.");return;}
     if(data?.pin_setup_required){setConfigured(false);setNotice("Create your 8-digit administrator PIN to continue.");return;}
     setNotice(`Incorrect PIN. ${data?.attempts_remaining===undefined?"Please try again.":`${data.attempts_remaining} attempts remaining.`}`);
