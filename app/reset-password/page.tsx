@@ -123,7 +123,7 @@ export default function ResetPassword(){
   {mfaRequired?<form className="form-grid" onSubmit={verifyMfa}>
    <p>Your account has an additional security check. Verify it before changing your password.</p>
    {factors.length>1&&<label>Verification method<select value={factorId} onChange={e=>{setFactorId(e.target.value);setChallengeId("");setCode("");}}>{factors.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>}
-   <label>{selectedFactor?.type==="phone"?"Code sent to your phone":"Authenticator app code"}<input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required={selectedFactor?.type!=="phone"||Boolean(challengeId)} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} required/></label>
+   <label>{selectedFactor?.type==="phone"?"Code sent to your phone":"Authenticator app code"}<input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required={selectedFactor?.type!=="phone"||Boolean(challengeId)} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))}/></label>
    <button className="button button-gold" type="submit" disabled={busy}>{busy?"Please wait…":selectedFactor?.type==="phone"&&!challengeId?"Send verification code":"Verify and continue"}</button>
    {selectedFactor?.type==="phone"&&!challengeId&&<p className="form-note">We will send a one-time code to your registered phone number.</p>}
   </form>:ready?<form className="form-grid" onSubmit={submit}>
