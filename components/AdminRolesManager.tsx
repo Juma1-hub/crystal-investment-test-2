@@ -68,7 +68,6 @@ useEffect(() => { void load(false); }, []);
     const db = getSupabaseBrowserClient(); if (!db) return;
     const nextRole = row.role === "Supa Admin" ? "Junior Admin" : "Supa Admin";
     if (!window.confirm(`${nextRole === "Supa Admin" ? "Promote" : "Demote"} ${row.email} to ${nextRole}?`)) return;
-    if (!(await requireAal2(db))) return;
     setBusy(true);
     const { error } = await db.rpc("admin_set_membership", { p_email: row.email, p_role: nextRole, p_permissions: row.permissions || {} });
     setBusy(false);
@@ -78,7 +77,6 @@ useEffect(() => { void load(false); }, []);
   async function removeAccess(row: AdminRow) {
     if (!window.confirm(`Remove administrator access for ${row.email}?`)) return;
     const db = getSupabaseBrowserClient(); if (!db) return;
-    if (!(await requireAal2(db))) return;
     setBusy(true);
     const { error } = await db.rpc("admin_remove_membership", { p_user_id: row.user_id });
     setBusy(false);
