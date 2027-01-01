@@ -36,14 +36,33 @@ export default function AdminPinGate({onVerified}:{onVerified:()=>void}){
     const db=getSupabaseBrowserClient();
     if(!db){setNotice("Administrator database connection is unavailable.");return;}
     setBusy(true);
+    // Refresh the Supabase access token before binding the PIN unlock to its
+    // session_id claim. This avoids using an older cached JWT after login.
+    const {data: refreshed,error: refreshError}=await db.auth.refreshSession();
+    if(refreshError||!refreshed.session){
+      setBusy(false);
+      setNotice("Your administrator login session needs refreshing. Please sign out and sign in again.");
+      return;
+    }
     if(configured===false){
       const {error}=await db.rpc("admin_pin_set",{p_pin:pin,p_current_pin:null});
       if(error){setBusy(false);setNotice(error.message||"The administrator PIN could not be saved.");return;}
     }
     const {data,error}=await db.rpc("admin_pin_verify",{p_pin:pin});
+    if(error){setBusy(false);setNotice(error.message||"The administrator PIN could not be verified. Please try again.");return;}
+    if(data?.verified){
+      // Confirm that the database sees this same Auth session as unlocked
+      // before rendering the workspace; do not let a client-only success through.
+      const {data: status,error: statusError}=await db.rpc("admin_pin_status");
+      setBusy(false);
+      if(statusError||!status?.unlocked){
+        setNotice("The PIN was accepted, but the database could not confirm this login session. Please sign out, sign in again, and retry.");
+        return;
+      }
+      onVerifiedRef.current();
+      return;
+    }
     setBusy(false);
-    if(error){setNotice("The administrator PIN could not be verified. Please try again.");return;}
-    if(data?.verified){onVerifiedRef.current();return;}
     if(data?.locked_until){setLockedUntil(data.locked_until);setNotice("Too many incorrect attempts. PIN access is temporarily locked for 15 minutes.");return;}
     if(data?.pin_setup_required){setConfigured(false);setNotice("Create your 8-digit administrator PIN to continue.");return;}
     setNotice(`Incorrect PIN. ${data?.attempts_remaining===undefined?"Please try again.":`${data.attempts_remaining} attempts remaining.`}`);
